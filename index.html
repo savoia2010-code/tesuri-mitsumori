@@ -1,0 +1,2519 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="手すり見積">
+<meta name="theme-color" content="#1f6feb">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>手すり工事 見積</title>
+<style>
+:root{
+  --bg:#f5f6f8; --card:#fff; --fg:#1b1d21; --muted:#6b7280; --line:#dfe3e8;
+  --accent:#1f6feb; --accent-fg:#fff; --danger:#c0392b; --ok:#1a7f4b;
+  --radius:12px;
+}
+@media (prefers-color-scheme:dark){
+  :root{ --bg:#15171c; --card:#1e2128; --fg:#e8eaed; --muted:#9aa2ad; --line:#333842;
+         --accent:#4d90f0; --danger:#e06c5f; --ok:#4cbb85; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
+  font-size:16px;line-height:1.6;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:10;background:var(--accent);color:var(--accent-fg);
+  padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;display:flex;align-items:center;gap:10px}
+header h1{font-size:17px;margin:0;font-weight:600;flex:1}
+header button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:8px;
+  padding:7px 12px;font-size:14px;font-family:inherit}
+main{padding:14px;padding-bottom:calc(env(safe-area-inset-bottom) + 90px);max-width:900px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:14px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 10px;font-weight:600}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:11px;font-size:16px;font-family:inherit;
+  border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+input[type=checkbox]{width:auto;margin-right:8px;transform:scale(1.3)}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+button{cursor:pointer;font-family:inherit}
+.btn{display:block;width:100%;padding:14px;font-size:16px;font-weight:600;border:0;
+  border-radius:10px;background:var(--accent);color:#fff;margin-top:12px}
+.btn.sub{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.btn.del{background:transparent;color:var(--danger);border:1px solid var(--danger);font-weight:400;font-size:14px;padding:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:5px 11px;font-size:13px;color:var(--fg)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.chips.shape .chip{padding:9px 16px;font-size:15px;border-radius:9px}
+.muted{color:var(--muted);font-size:13px}
+.list-item{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:13px;margin-bottom:9px;display:flex;align-items:center;gap:10px}
+.list-item .body{flex:1;min-width:0}
+.list-item .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amount{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin:-4px 0 6px}
+.sec-head .n{font-size:13px;color:var(--muted)}
+.x{background:none;border:0;color:var(--danger);font-size:20px;padding:0 6px;line-height:1}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.group td{background:var(--bg);font-weight:600;font-size:12px;padding-top:9px}
+.totals{margin-top:12px;font-variant-numeric:tabular-nums}
+.totals div{display:flex;justify-content:space-between;padding:4px 0}
+.totals .big{font-size:19px;font-weight:700;border-top:2px solid var(--fg);margin-top:6px;padding-top:8px}
+.ltci{background:var(--bg);border-radius:10px;padding:12px;margin-top:12px;font-size:14px}
+.ltci div{display:flex;justify-content:space-between;padding:3px 0}
+.warn{color:var(--danger);font-weight:600}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+.diagram{width:100%;height:auto;max-height:80px;margin-top:12px;display:block}
+.diagram .rail{stroke:var(--fg);stroke-width:5;stroke-linecap:round;opacity:.55}
+.diagram .brk circle,.diagram .brk rect{fill:var(--accent)}
+.diagram .brk.over circle,.diagram .brk.over rect{fill:var(--danger)}
+.diagram .flex{fill:none;stroke:var(--ok);stroke-width:2.5}
+.diagram .cap{stroke:var(--fg);stroke-width:4;stroke-linecap:round;opacity:.8}
+.tag{font-size:11px;padding:2px 7px;border-radius:10px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+details summary{font-size:13px;color:var(--accent);cursor:pointer;margin-top:10px}
+.brk-group{margin-top:10px}
+.brk-title{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:4px}
+.brk-row{display:flex;align-items:center;gap:8px;padding:4px 0}
+.brk-row label{margin:0;flex:1;font-size:15px;color:var(--fg);display:flex;align-items:center}
+.brk-row .brk-qty{width:72px;flex:none;padding:7px;text-align:right}
+.brk-row .brk-qty:disabled{opacity:.35}
+.parts{margin-top:12px;background:var(--bg);border-radius:10px;padding:10px 12px}
+.parts table{font-size:12px}
+.parts th,.parts td{padding:5px 4px}
+.parts tfoot td{font-weight:700;border-bottom:0;padding-top:8px}
+.parts tfoot tr:last-child td{border-top:1px solid var(--line);padding-top:6px}
+.slot{padding:8px 0;border-bottom:1px solid var(--line)}
+.slot:last-of-type{border-bottom:0}
+.slot label{color:var(--fg);font-size:14px;font-weight:600;margin:0 0 4px}
+.slot .note{margin-top:4px}
+/* 画像つきの選択 */
+.picker{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;display:flex;
+  align-items:flex-end;justify-content:center}
+.picker-inner{background:var(--card);width:100%;max-width:760px;max-height:88vh;
+  border-radius:16px 16px 0 0;display:flex;flex-direction:column;overflow:hidden}
+.picker-head{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:12px 14px;border-bottom:1px solid var(--line);font-weight:600}
+.picker-close{background:var(--bg);border:1px solid var(--line);border-radius:8px;
+  padding:6px 12px;font-size:14px;color:var(--fg);font-family:inherit}
+.picker-body{overflow-y:auto;padding:10px 14px calc(env(safe-area-inset-bottom) + 16px)}
+/* 現場写真 */
+/* 表示サイズは設定で変えられる。1行に並べる枚数で決まる */
+.photos{display:grid;gap:8px;margin-top:4px;align-items:start;
+  grid-template-columns:repeat(var(--pc,2),minmax(0,1fr))}
+.photo{aspect-ratio:4/3;border-radius:10px;overflow:hidden;padding:0;width:100%;
+  background:var(--bg);border:1px solid var(--line);display:flex;align-items:center;
+  justify-content:center;color:var(--muted);font-family:inherit}
+.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.photo .ph-load{font-size:12px}
+/* label の共通スタイル（上下の余白）を打ち消して、写真と高さを揃える */
+.photo.add{font-size:26px;color:var(--accent);border-style:dashed;cursor:pointer;margin:0}
+.photo-viewer{align-items:stretch}
+.photo-viewer .picker-inner{max-width:none;max-height:none;height:100%;border-radius:0;background:#000}
+.photo-viewer .picker-head{color:#fff;border-bottom-color:#333;flex:0 0 auto}
+.photo-viewer .picker-close{background:#222;border-color:#444;color:#fff}
+.photo-viewer .picker-close:disabled{opacity:.35}
+.photo-body{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0;overflow:hidden}
+.photo-body img{max-width:100%;max-height:100%;object-fit:contain}
+.picker-group{margin-bottom:10px}
+.picker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pick{display:flex;gap:9px;align-items:center;text-align:left;padding:8px;
+  background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--fg);font-family:inherit}
+.pick.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.pick-img{flex:0 0 48px;height:48px;border-radius:8px;background:var(--card);
+  border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.pick-img img{width:100%;height:100%;object-fit:contain}
+.pick-noimg{font-size:9px;color:var(--muted);text-align:center;line-height:1.2;padding:2px}
+.pick-text{min-width:0;display:flex;flex-direction:column}
+.pick-name{font-size:13px;line-height:1.3}
+.pick-sub{font-size:11px;color:var(--muted)}
+.pick-btn{display:flex;align-items:center;gap:8px;flex:1;min-width:0;padding:7px 8px;
+  background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--fg);
+  font-family:inherit;font-size:14px;text-align:left}
+.pick-btn .pick-img{flex:0 0 34px;height:34px}
+.pick-btn span.t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.catbox{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px}
+.cathead{display:flex;align-items:center;gap:6px}
+.cathead input{flex:1;min-width:0;padding:8px;font-size:14px;font-weight:600}
+.cathead .x{font-size:16px;padding:0 4px}
+.cathead .x:disabled{opacity:.25}
+.catbox .chips{margin-top:8px}
+.catbox .chip{font-size:12px}
+.imgrow{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.imgrow .pick-img{flex:0 0 44px;height:44px}
+.imgrow .t{flex:1;min-width:0;font-size:13px}
+.imgrow .t small{display:block;color:var(--muted);font-size:11px}
+.brkrow{display:flex;align-items:center;gap:8px;margin-top:6px}
+.brkrow select{flex:1;min-width:0;padding:8px}
+.brkrow .brk-qty{width:70px;flex:none;padding:8px;text-align:right}
+.endrow{display:flex;align-items:center;gap:8px;margin-top:6px}
+.endrow .endlabel{flex:0 0 33%;font-size:13px;color:var(--muted)}
+.endrow select{flex:1;min-width:0;padding:8px}
+.run{border-left:3px solid var(--line);padding-left:10px;margin-top:10px}
+.empty{text-align:center;color:var(--muted);padding:36px 14px}
+.print-only{display:none}
+.doc .title{display:none}
+.doc .meta{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.doc .to{font-size:16px;font-weight:700;border-bottom:2px solid var(--fg);padding:0 4px 4px;flex:1;align-self:flex-start;margin-top:4px}
+.doc .from{font-size:12px;white-space:pre-line;border:1px solid var(--line);border-radius:8px;
+  padding:8px 10px;min-width:180px;color:var(--muted)}
+.doc .total-box{display:flex;justify-content:space-between;align-items:baseline;
+  border:2px solid var(--fg);border-radius:8px;padding:10px 14px;margin-bottom:12px}
+.doc .total-box .label{font-size:13px;font-weight:600;color:var(--muted)}
+.doc .total-box .value{font-size:22px;font-weight:700}
+.doc .facts{width:100%;border-collapse:collapse;margin-bottom:12px;font-size:13px}
+.doc .facts th,.doc .facts td{border:1px solid var(--line);padding:6px 8px;text-align:left}
+.doc .facts th{background:var(--bg);color:var(--muted);white-space:nowrap}
+.doc table th,.doc table td{border:1px solid var(--line)}
+.doc-foot{font-size:12px;color:var(--muted);margin-top:10px}
+@media print{
+  @page{size:A4 portrait;margin:14mm 12mm}
+  header,.no-print,.btn,.screen-only{display:none!important}
+  body{background:#fff;color:#000;font-size:10pt;line-height:1.45}
+  main{padding:0;max-width:none}
+  .card{border:0;border-radius:0;padding:0;margin:0 0 6mm;background:#fff}
+  .print-only{display:block}
+  h2{font-size:11pt}
+
+  /* 見積書の体裁：枠線をきっちり引く */
+  .doc{font-size:10pt}
+  .doc .title{font-size:20pt;font-weight:700;letter-spacing:.4em;text-align:center;margin:0 0 6mm}
+  .doc .meta{display:flex;justify-content:space-between;align-items:flex-start;gap:6mm;margin-bottom:4mm}
+  .doc .to{font-size:13pt;font-weight:700;border-bottom:1.5px solid #000;padding:0 2mm 1.5mm;
+    flex:1;align-self:flex-start;margin-top:1mm}
+  .doc .from{font-size:9pt;text-align:left;white-space:pre-line;border:1px solid #000;
+    padding:2.5mm 3mm;min-width:62mm;line-height:1.5}
+  .doc .total-box{border:2px solid #000;padding:3mm 4mm;margin-bottom:4mm;display:flex;
+    justify-content:space-between;align-items:baseline}
+  .doc .total-box .label{font-size:11pt;font-weight:700;letter-spacing:.15em}
+  .doc .total-box .value{font-size:18pt;font-weight:700}
+  .doc .facts{width:100%;border-collapse:collapse;margin-bottom:4mm}
+  .doc .facts th,.doc .facts td{border:1px solid #000;padding:1.6mm 2.5mm;font-size:9.5pt}
+  .doc .facts th{background:#eee;width:22mm;text-align:left;font-weight:700}
+
+  table{width:100%;border-collapse:collapse;font-size:9pt}
+  th,td{border:1px solid #000;padding:1.5mm 2mm;vertical-align:top}
+  thead th{background:#eee;text-align:center;font-weight:700}
+  thead{display:table-header-group}
+  tr{page-break-inside:avoid}
+  tr.group td{background:#f4f4f4;font-weight:700}
+  tr.subtotal td{background:#fafafa;font-weight:700}
+  .num{text-align:right}
+  .muted{color:#333}
+
+  .page-break{page-break-before:always}
+  .doc-foot{font-size:8.5pt;margin-top:3mm}
+}
+</style>
+</head>
+<body>
+<header>
+  <button id="back" style="display:none">‹ 戻る</button>
+  <h1 id="title">手すり工事 見積</h1>
+  <button id="gear">設定</button>
+</header>
+<main id="app"></main>
+
+<script>
+"use strict";
+
+/* ============================================================
+   マスタの初期値（Python版の masters/ と同じ内容）
+   設定画面で書き換えると端末に保存される
+   ============================================================ */
+const DEFAULT_PRICES = [
+  // --- 木製丸棒 φ35 ---
+  {code:"TE-W35",name:"木製手すり棒",spec:"φ35 ディンプル加工",unit:"m",material:2000,labor:1000,maker:"",model:"",list:0},
+  {code:"BR-W",name:"中間受け金具",spec:"木製手すり用（通常）",unit:"個",material:1200,labor:800,maker:"",model:"",list:0},
+  {code:"BR-WD",name:"中間受け金具",spec:"木製手すり用（出幅調整）",unit:"個",material:1800,labor:800,maker:"",model:"",list:0},
+  {code:"EB-W",name:"エンドブラケット",spec:"木製手すり用（端部用）",unit:"個",material:1500,labor:800,maker:"",model:"",list:0},
+  {code:"BR-WK",name:"自在ブラケット",spec:"木製手すり用 階段・傾斜対応",unit:"個",material:1900,labor:900,maker:"",model:"",list:0},
+  {code:"BR-WKC",name:"コーナー自在金具",spec:"木製手すり用 階段コーナー",unit:"個",material:2600,labor:1000,maker:"",model:"",list:0},
+  {code:"EB-WK",name:"自在エンドブラケット",spec:"木製手すり用 端部・階段対応",unit:"個",material:2300,labor:900,maker:"",model:"",list:0},
+  {code:"BR-WI",name:"入隅金具",spec:"木製手すり用",unit:"個",material:1900,labor:900,maker:"",model:"",list:0},
+  {code:"BR-WO",name:"出隅金具",spec:"木製手すり用",unit:"個",material:1900,labor:900,maker:"",model:"",list:0},
+  {code:"BR-WM",name:"真壁用金具",spec:"木製手すり用",unit:"個",material:2100,labor:900,maker:"",model:"",list:0},
+  {code:"SP-W",name:"スペーサー",spec:"ブラケット用",unit:"個",material:300,labor:100,maker:"",model:"",list:0},
+  {code:"JT-W",name:"ジョイント",spec:"木製手すり用",unit:"個",material:900,labor:300,maker:"",model:"",list:0},
+  {code:"CN-W",name:"L字ジョイント",spec:"木製手すり用（コーナー・固定角）",unit:"個",material:1400,labor:400,maker:"",model:"",list:0},
+  {code:"CN-WK",name:"自在L字ジョイント",spec:"木製手すり用（角度調整・斜め接続対応）",unit:"個",material:2200,labor:500,maker:"",model:"",list:0},
+  {code:"TJ-W",name:"T字ジョイント",spec:"木製手すり用（固定角）",unit:"個",material:1600,labor:500,maker:"",model:"",list:0},
+  {code:"TJ-WK",name:"自在T字ジョイント",spec:"木製手すり用（角度調整・斜め接続対応）",unit:"個",material:2500,labor:600,maker:"",model:"",list:0},
+  {code:"EC-W",name:"エンドキャップ",spec:"木製手すり用",unit:"個",material:400,labor:200,maker:"",model:"",list:0},
+
+  // --- 浴室手すり（TOTO インテリア・バー Fシリーズ）本体の単価・品番は設定画面で入力する ---
+  {code:"TT-F-I600",name:"浴室手すり I型 600mm",spec:"インテリア・バー Fシリーズ",unit:"本",material:0,labor:0,maker:"TOTO",model:"",list:0},
+  {code:"TT-F-I800",name:"浴室手すり I型 800mm",spec:"インテリア・バー Fシリーズ",unit:"本",material:0,labor:0,maker:"TOTO",model:"",list:0},
+  {code:"TT-F-I1200",name:"浴室手すり I型 1200mm",spec:"インテリア・バー Fシリーズ",unit:"本",material:0,labor:0,maker:"TOTO",model:"",list:0},
+  {code:"TT-F-L",name:"浴室手すり L型",spec:"インテリア・バー Fシリーズ",unit:"本",material:0,labor:0,maker:"TOTO",model:"",list:0},
+  {code:"TT-F-NG",name:"浴室手すり ニギリバー",spec:"インテリア・バー Fシリーズ",unit:"本",material:0,labor:0,maker:"TOTO",model:"",list:0},
+  // 取付はブラケット1個ごとに計上。下地（工法）で単価が変わる
+  {code:"BM-TILE",name:"浴室手すり取付",spec:"タイル・コンクリート下地（穴あけ・アンカー）",unit:"箇所",material:500,labor:4500,maker:"",model:"",list:0},
+  {code:"BM-UB",name:"浴室手すり取付",spec:"ユニットバス（裏板・専用アンカー）",unit:"箇所",material:1200,labor:6000,maker:"",model:"",list:0},
+
+  // --- 屋外手すり（アルミ・ステンレス。柱建てが基本） ---
+  {code:"TE-OUT",name:"屋外手すり棒",spec:"アルミ／ステンレス",unit:"m",material:3200,labor:1300,maker:"",model:"",list:0},
+  {code:"PO-OUT",name:"支柱",spec:"建込・base共",unit:"本",material:6000,labor:5000,maker:"",model:"",list:0},
+  {code:"BR-OUT",name:"ブラケット",spec:"屋外手すり用（中間用）",unit:"個",material:1800,labor:900,maker:"",model:"",list:0},
+  {code:"EB-OUT",name:"エンドブラケット",spec:"屋外手すり用（端部用）",unit:"個",material:2200,labor:900,maker:"",model:"",list:0},
+  {code:"JT-OUT",name:"ジョイント",spec:"屋外手すり用",unit:"個",material:1300,labor:400,maker:"",model:"",list:0},
+  {code:"EC-OUT",name:"エンドキャップ",spec:"屋外手すり用",unit:"個",material:700,labor:200,maker:"",model:"",list:0},
+
+  // --- 共通 ---
+  {code:"GB-P",name:"下地補強板",spec:"構造用合板 t12 幅150",unit:"m",material:1600,labor:2500,maker:"",model:"",list:0},
+  {code:"GB-C",name:"下地探索・確認",spec:"",unit:"箇所",material:0,labor:1500,maker:"",model:"",list:0}
+];
+
+/* 手すりの種類は3つ。それぞれ見積の立て方（mode）が違う。
+   wood    : 長さから部材を拾う（ブラケットはピッチ割付）
+   bath    : 既製品を本数で拾い、取付はブラケット数×下地別単価
+   outdoor : 柱の本数とブラケット数で拾う（壁付けは下地ありの前提） */
+const RAIL_SPECS = [
+  {code:"W35", name:"木製丸棒 φ35", mode:"wood", pitch:900, shapes:["横","縦","L字","T字","階段"],
+   rail:"TE-W35", bracket:"BR-W", stairBracket:"BR-WK", joint:"JT-W", corner:"CN-W", end:"EC-W",
+   endBracket:"EB-W", stairEndBracket:"EB-WK",
+   ell:"CN-W", ellFlex:"CN-WK", tee:"TJ-W", teeFlex:"TJ-WK"},
+
+  {code:"BATH", name:"浴室手すり（TOTO インテリア・バー Fシリーズ）", mode:"bath", shapes:["横","縦","L字","T字"],
+   products:["TT-F-I600","TT-F-I800","TT-F-I1200","TT-F-L","TT-F-NG"],
+   mounts:[{key:"タイル・コンクリート下地", code:"BM-TILE"}, {key:"ユニットバス", code:"BM-UB"}]},
+
+  {code:"OUT", name:"屋外手すり", mode:"outdoor", pitch:900,
+   rail:"TE-OUT", post:"PO-OUT", bracket:"BR-OUT", joint:"JT-OUT", end:"EC-OUT", endBracket:"EB-OUT"}
+];
+
+const SPACER_CODE = "SP-W";
+
+/* 見積で「この役割に使う金具」として拾う品目。
+   設定画面で、価格表から読み込んだ商品を割り当てられる */
+const SLOT_CHOICES = [
+  {code:"EB-W",   label:"エンドブラケット（端部）", end:true},
+  {code:"EB-WK",  label:"エンドブラケット（階段・自在）", end:true},
+  {code:"BR-W",   label:"中間受け金具（通常）", bracket:true},
+  {code:"BR-WD",  label:"中間受け金具（出幅が変わるもの）", bracket:true},
+  {code:"BR-WK",  label:"階段用 自在ブラケット", bracket:true},
+  {code:"BR-WKC", label:"階段用 コーナー金具（自在）", bracket:true},
+  {code:"BR-WI",  label:"入隅", bracket:true},
+  {code:"BR-WO",  label:"出隅", bracket:true},
+  {code:"BR-WM",  label:"真壁", bracket:true},
+  {code:"SP-W",   label:"スペーサー"},
+  {code:"EC-W",   label:"エンドキャップ（カバー）"},
+  {code:"JT-W",   label:"ジョイント（直）"},
+  {code:"CN-W",   label:"L字ジョイント"},
+  {code:"CN-WK",  label:"自在L字ジョイント"},
+  {code:"TJ-W",   label:"T字ジョイント"},
+  {code:"TJ-WK",  label:"自在T字ジョイント"}
+];
+
+/* 金物を性格で分類する。上から順に判定して、最初に当たったところに入れる。
+   設置場所（入隅・出隅・真壁）→ 出幅調整 → スリム → 首振・自在 → 標準 の順 */
+const ATTR_GROUPS = [
+  {title:"入隅用",        match:n => /入隅/.test(n)},
+  {title:"出隅用",        match:n => /出隅/.test(n)},
+  {title:"真壁・縦枠用",  match:n => /真壁|縦枠/.test(n)},
+  {title:"出幅調整",      match:n => /出幅調整|持出/.test(n)},
+  {title:"スリム",        match:n => /スリム/.test(n)},
+  {title:"首振・自在",    match:n => /首振|自在|フレキシブル/.test(n)},
+  {title:"標準",          match:() => true}
+];
+
+/* いちばんよく使う金具。選択肢の先頭にまとめて出す */
+const FAVORITE_CODES = [
+  "BD-01G",             // 中間受け（基本）
+  "BD-08G",             // エンドブラケット（基本）
+  "BD-10LG", "BD-10RG", // 横受エンドブラケット 左右（基本）
+  "BD-45G", "BD-14G",   // 出隅（スリム・標準）
+  "BD-35G",             // T字（傾斜なし）
+  "BD-44G",             // T字（傾斜あり）
+  "BD-13G",             // L字手すり
+  "BD-02G"              // 4m超の延長
+];
+
+/* 階段でしか使わない金具 */
+const STAIR_ONLY_BASES = ["BDE-12", "BDE-13", "BDE-14", "BDE-15"];
+const STAIR_ONLY_RE = new RegExp("^(" + STAIR_ONLY_BASES.join("|") + ")[LR]?[A-Z]?$");
+function isStairOnly(code){ return STAIR_ONLY_RE.test(code || ""); }
+
+/* 商品名から自動で分類する（カテゴリー未設定のときの初期値づくりに使う） */
+function autoGroups(items){
+  const used = new Set();
+  const favs = FAVORITE_CODES.map(code => items.find(p => p.code === code)).filter(Boolean);
+  favs.forEach(p => used.add(p.code));
+
+  const rest = ATTR_GROUPS.map(g => {
+    const list = items.filter(p => !used.has(p.code) && g.match(p.name));
+    list.forEach(p => used.add(p.code));
+    return { title:g.title, items:list };
+  });
+  return [{ title:"よく使う", items:favs }].concat(rest).filter(g => g.items.length);
+}
+
+/* カテゴリーは設定で自由に作れる。未設定なら自動分類から初期値を作る */
+function ensureCategories(){
+  if(Array.isArray(settings.categories) && settings.categories.length) return settings.categories;
+  const all = catalogItems();
+  if(!all.length) return settings.categories || [];
+  const cats = autoGroups(all).map(g => ({ name:g.title, codes:g.items.map(p => p.code) }));
+  // 階段用は自動分類では出ないので、階段専用の金具でひとつ作る
+  const stair = all.filter(p => isStairOnly(p.code)).map(p => p.code);
+  if(stair.length){
+    cats.forEach(c => { c.codes = c.codes.filter(code => !stair.includes(code)); });
+    cats.splice(1, 0, { name:"階段用", codes:stair });
+  }
+  settings.categories = cats.filter(c => c.codes.length);
+  save(KEY_SETTINGS, settings);
+  return settings.categories;
+}
+
+/* 選択肢をカテゴリーごとにまとめる。どこにも入っていない商品は最後に「その他」で出す */
+function groupByAttr(items){
+  const cats = ensureCategories();
+  if(!cats.length) return autoGroups(items);
+
+  const used = new Set();
+  const groups = cats.map(c => {
+    const list = (c.codes || []).map(code => items.find(p => p.code === code)).filter(Boolean);
+    list.forEach(p => used.add(p.code));
+    return { title:c.name || "（名称なし）", items:list };
+  });
+  const rest = items.filter(p => !used.has(p.code));
+  if(rest.length) groups.push({ title:"その他", items:rest });
+  return groups.filter(g => g.items.length);
+}
+
+// 選択肢の並べ替え用。価格表の商品名から大まかに分類する
+const CATALOG_GROUPS = [
+  {title:"ブラケット・受け金具", match:n => /ブラケット|受|スタンド/.test(n)},
+  {title:"ジョイント・ソケット", match:n => /ジョイント|ソケット|コーナー|チーズ|三方|クロス|ヒッパリ/.test(n)},
+  {title:"キャップ",            match:n => /キャップ/.test(n)},
+  {title:"スペーサー",          match:n => /スペーサー/.test(n)},
+  {title:"その他",              match:() => true}
+];
+
+/* 端（エンド）の金物として使える商品の型番。ゴールド色のG、左右のL/Rが付く場合がある */
+const END_BRACKET_BASES = [
+  "BD-08", "BD-10", "BD-51", "BD-66", "BD-72",   // 左右（L/R）があるもの
+  "BD-14", "BD-45", "BD-47", "BD-48", "BD-49",
+  "BD-56", "BD-57", "BD-58", "BD-65"
+];
+const END_CODE_RE = new RegExp("^(" + END_BRACKET_BASES.join("|") + ")[LR]?[A-Z]?$");
+
+function isEndProduct(code){
+  return END_CODE_RE.test(code || "");
+}
+
+/* 左用⇔右用の相方。無ければ null */
+function lrPartner(code){
+  const m = /^(.*?)([LR])([A-Z]?)$/.exec(code || "");
+  if(!m) return null;
+  const other = m[1] + (m[2] === "L" ? "R" : "L") + m[3];
+  return prices.some(p => p.code === other) ? other : null;
+}
+
+/* エンドブラケットを計上する。
+   端部ごとに選ばれた金物を種類別に積み、既定のものだけ左右の振り分けを行う。
+   価格表の商品を直接指定した場合、施工単価はエンドブラケットの設定値を引き継ぐ */
+function addEndBrackets(add, bp, note){
+  const slot = prices.find(p => p.code === bp.endCode);
+  const labor = slot ? slot.labor : 0;
+
+  Object.entries(bp.endCounts).forEach(([code, qty]) => {
+    if(!(qty > 0)) return;
+    if(code === bp.endCode){
+      addPairedEnds(add, code, qty, note, slot);
+      return;
+    }
+    const p = prices.find(x => x.code === code);
+    add(code, qty, note, p ? Object.assign({}, p, { labor }) : null);
+  });
+}
+
+/* 既定のエンドブラケットで、左右がある商品なら1組ずつに振り分ける */
+function addPairedEnds(add, code, qty, note, slot){
+  const model = slot ? (slot.model || slot.code) : code;
+  const partner = settings.endPairLR === false ? null : lrPartner(model);
+  const partnerPrice = partner ? prices.find(p => p.code === partner) : null;
+  if(!partnerPrice || qty < 2){ add(code, qty, note); return; }
+
+  const left = Math.ceil(qty / 2);
+  const lrNote = (note ? note + " " : "") + "左右1組ずつ";
+  add(code, left, lrNote);
+  add(partner, qty - left, lrNote, Object.assign({}, partnerPrice, { labor: slot ? slot.labor : 0 }));
+}
+
+/* 価格表から読み込んだ商品（コードが品番そのものの品目） */
+function catalogItems(){
+  return prices.filter(p => p.model && p.code === p.model);
+}
+
+/* 役割に商品を割り当てる。施工単価は据え置き（価格表に手間は載っていないため） */
+function applySlotProduct(slotCode, catalogCode){
+  const slot = prices.find(p => p.code === slotCode);
+  const src  = prices.find(p => p.code === catalogCode);
+  if(!slot || !src) return false;
+  slot.name     = src.name;
+  slot.spec     = src.spec;
+  slot.model    = src.model || src.code;
+  slot.unit     = src.unit || slot.unit;
+  slot.material = src.material;
+  slot.cost     = src.cost || 0;
+  slot.list     = src.list || 0;
+  save(KEY_PRICES, prices);
+  return true;
+}
+
+// 端部ごとの選択。"" = 設定の既定、"cap" = カバー（エンドキャップ）、
+// "none" = この端には何も付けない、他は価格表の品番
+const END_DEFAULT = "";
+const END_CAP = "cap";
+const END_NONE = "none";
+
+/* この区間にある端部の一覧。形状から決まる */
+function endSlots(sec, spec){
+  const shape = sec.shape || "横";
+  const slots = [];
+  const add = (part, side, label) => slots.push({ key:`${part}:${side}`, part, side, label });
+
+  if(spec.mode === "outdoor"){
+    add(0, 0, "始点"); add(0, 1, "終点");
+    return slots;
+  }
+  if(shape === "階段"){
+    const runs = stairRuns(sec);
+    runs.forEach((r, i) => {
+      if(!(r.lengthMm > 0)) return;
+      const name = runs.length > 1 ? `階段${i+1}区間目` : "階段";
+      add(i, 0, `${name} 下端`);
+      add(i, 1, `${name} 上端`);
+    });
+    return slots;
+  }
+  if(shape === "L字" || shape === "T字"){
+    add(0, 0, "横手すり 始点");
+    add(0, 1, "横手すり 終点");
+    if(shape === "T字"){ add(1, 0, "縦手すり 下端"); add(1, 1, "縦手すり 上端"); }
+    else add(1, 1, "縦手すり 端");
+    return slots;
+  }
+  const name = shape === "縦" ? "縦手すり" : "手すり";
+  add(0, 0, `${name} ${shape === "縦" ? "下端" : "始点"}`);
+  add(0, 1, `${name} ${shape === "縦" ? "上端" : "終点"}`);
+  return slots;
+}
+
+/* 中間の金具は「商品＋個数」の行を並べて持つ。
+   旧形式（コードと個数の対応表）から読み込んだ場合は行に変換する */
+function brkRows(sec){
+  if(Array.isArray(sec.brkList)) return sec.brkList;
+  const rows = Object.entries(sec.brk || {}).map(([code, qty]) => ({ code, qty }));
+  sec.brkList = rows;
+  return rows;
+}
+
+/* 中間受け金具として選べる商品。階段専用の金具は階段の区間だけ出す */
+function bracketProducts(sec){
+  const stair = sec ? isStair(sec) : true;
+  return catalogItems().filter(p =>
+    /ブラケット|受|スタンド/.test(p.name) && !/塗料/.test(p.name) &&
+    (stair || !isStairOnly(p.code)));
+}
+
+/* 形状から決まる端部に加えて、手で足した端部。何点でも増やせる */
+function extraEnds(sec){
+  return (sec.extraEnds || []).map((v, i) => ({ key:`e${i}`, index:i, label:`追加の端部 ${i+1}` }));
+}
+
+/* 端部の選択値。未設定なら既定 */
+function endChoice(sec, key){
+  if(/^e\d+$/.test(key)){
+    const v = (sec.extraEnds || [])[Number(key.slice(1))];
+    return v == null ? END_DEFAULT : v;
+  }
+  const v = (sec.endChoices || {})[key];
+  return v == null ? END_DEFAULT : v;
+}
+
+// 製品ごとの標準的な取付点数（＝ブラケット数の初期値）
+const BATH_BRACKETS = {"TT-F-I600":2, "TT-F-I800":2, "TT-F-I1200":3, "TT-F-L":3, "TT-F-NG":2};
+const BATH_SPEC = RAIL_SPECS.find(s => s.mode === "bath");
+
+const DEFAULT_SETTINGS = {
+  taxRate:0.10, endMarginMm:100, standardMm:4000,
+  defaultSpec:"W35", endPairLR:true, photoSize:"大",
+  company:"", companyAddr:"", companyTel:"", companyFax:"", companyReg:"", validity:"発行日から1か月",
+  customers:[]
+};
+
+/* 現場写真の大きさ。1行に何枚並べるかで決める。
+   最小幅で指定すると、画面が狭いときに「大」と「特大」が同じ列数になってしまうため */
+const PHOTO_SIZES = [
+  { key:"小",   cols:4 },
+  { key:"中",   cols:3 },
+  { key:"大",   cols:2 },
+  { key:"特大", cols:1 }
+];
+function photoCols(){
+  const found = PHOTO_SIZES.find(s => s.key === settings.photoSize);
+  return (found || PHOTO_SIZES[2]).cols;
+}
+
+
+/* ============================================================
+   保存（端末内 localStorage。サーバーには何も送らない）
+   ============================================================ */
+const KEY_IMAGES = "tesuri.images.v1";   // 商品画像（品番 → データURI）
+const KEY_CASES = "tesuri.cases.v1";
+const KEY_PRICES = "tesuri.prices.v1";
+const KEY_SETTINGS = "tesuri.settings.v1";
+
+function load(key, fallback){
+  // fallback はコピーして返す。そのまま返すと初期値の配列を直接書き換えてしまい、
+  // 「初期値に戻す」で戻らなくなる
+  const copy = () => JSON.parse(JSON.stringify(fallback));
+  try{ const s = localStorage.getItem(key); return s ? JSON.parse(s) : copy(); }
+  catch(e){ return copy(); }
+}
+function save(key, value){
+  try{ localStorage.setItem(key, JSON.stringify(value)); return true; }
+  catch(e){ alert("保存できませんでした。端末の空き容量を確認してください。"); return false; }
+}
+
+let cases    = load(KEY_CASES, []);
+let prices   = load(KEY_PRICES, DEFAULT_PRICES);
+let settings = Object.assign({}, DEFAULT_SETTINGS, load(KEY_SETTINGS, {}));
+let images   = load(KEY_IMAGES, {});
+
+/* ============================================================
+   現場写真は IndexedDB に置く。
+   localStorage（上限約5MB）に入れると、写真で埋まった時点で
+   見積データ自体が保存できなくなるため、別の入れ物に分ける。
+   ============================================================ */
+const PHOTO_DB = "tesuri-photos";
+const PHOTO_STORE = "photos";
+let photoDbPromise = null;
+
+function photoDb(){
+  if(photoDbPromise) return photoDbPromise;
+  photoDbPromise = new Promise((resolve, reject) => {
+    if(!window.indexedDB){ reject(new Error("この端末では写真を保存できません")); return; }
+    const req = indexedDB.open(PHOTO_DB, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if(!db.objectStoreNames.contains(PHOTO_STORE)) db.createObjectStore(PHOTO_STORE, { keyPath:"id" });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error("写真の保存領域を開けませんでした"));
+  });
+  return photoDbPromise;
+}
+
+function photoRequest(mode, run){
+  return photoDb().then(db => new Promise((resolve, reject) => {
+    const tx = db.transaction(PHOTO_STORE, mode);
+    const req = run(tx.objectStore(PHOTO_STORE));
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  }));
+}
+
+const putPhoto    = rec => photoRequest("readwrite", st => st.put(rec));
+const getPhoto    = id  => photoRequest("readonly",  st => st.get(id));
+const deletePhoto = id  => photoRequest("readwrite", st => st.delete(id));
+const allPhotos   = ()  => photoRequest("readonly",  st => st.getAll());
+
+function photoIdsOf(target){
+  const secs = target.sections ? target.sections : [target];
+  return secs.flatMap(sec => (sec.photos || []).map(p => p.id));
+}
+
+/* どの案件からも参照されなくなった写真を片づける。
+   案件を複製すると同じ写真を2つの案件が指すので、消してよいかは
+   「今どこからも参照されていないか」で判断する */
+function prunePhotos(){
+  const keep = new Set(cases.flatMap(c => photoIdsOf(c)));
+  return allPhotos()
+    .then(list => Promise.all(
+      list.filter(rec => !keep.has(rec.id)).map(rec => deletePhoto(rec.id).catch(() => {}))))
+    .catch(() => {});
+}
+
+function imageOf(code){
+  if(!code) return "";
+  const p = prices.find(x => x.code === code);
+  // 役割（EB-W など）に商品が割り当てられていれば、その品番の画像を使う
+  return images[code] || (p && p.model ? images[p.model] : "") || "";
+}
+
+/* 選んだ画像を小さく縮めてデータURIにする。端末の保存領域を食いつぶさないため */
+function shrinkImage(file, maxPx, quality){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("画像を読めませんでした"));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("画像の形式が読めませんでした"));
+      img.onload = () => {
+        const scale = Math.min(1, maxPx / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const cv = document.createElement("canvas");
+        cv.width = w; cv.height = h;
+        const ctx = cv.getContext("2d");
+        ctx.fillStyle = "#fff";           // 透過PNGが黒くならないように
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(cv.toDataURL("image/jpeg", quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function priceOf(code){ return prices.find(p => p.code === code); }
+function specOf(code){ return RAIL_SPECS.find(s => s.code === code) || RAIL_SPECS[0]; }
+
+/* ============================================================
+   算出ロジック（Python版 tesuri/calc.py と同じルール）
+   ============================================================ */
+function ceilTo01(v){ return Math.ceil(Number((v*10).toFixed(6))) / 10; }
+
+/* ミリをメートルに直した数値。900mm → 0.9 */
+function toMeters(mm){ return Math.round(mm) / 1000; }
+
+/* 端からいちばん外側のブラケットまでの距離は、端部ごとの選択で決まる。
+   エンドブラケットは端そのものに付くので0。カバー（エンドキャップ）の端だけ内側に寄る */
+function bracketCount(lengthMm, pitchMm, marginA, marginB, corners){
+  if(!(pitchMm > 0)) throw new Error("ブラケットピッチが不正です");
+  const span = lengthMm - (marginA||0) - (marginB||0);
+  const n = span <= 0 ? 2 : Math.ceil(span/pitchMm) + 1;
+  return Math.max(n,2) + Math.max(corners||0,0);
+}
+
+function jointCount(lengthMm, standardMm){
+  if(!(standardMm > 0)) return 0;
+  return Math.max(0, Math.ceil(lengthMm/standardMm) - 1);
+}
+
+const isStair = sec => (sec.shape || "横") === "階段";
+
+/* 階段の各区間（ラン）。踊り場などで分かれる場合は複数になる。
+   長さは現地で測った実寸をそのまま入力する */
+function stairRuns(sec){
+  const list = (sec.runs && sec.runs.length) ? sec.runs : [{lengthMm: sec.lengthMm||""}];
+  return list.map(r => ({ lengthMm: Number(r.lengthMm)||0, note:"" }));
+}
+
+/* 区間を「手すり1本ぶん」のパートに分解する。
+   L字・T字は横手すりと縦手すりの2本、階段は区間の数だけ。
+   パートごとに長さとブラケットの本数を持たせ、以降はこれを合計して見積を組む */
+function partsOf(sec, spec){
+  const shape = sec.shape || "横";
+  const pitch = spec.pitch || 900;
+  const slots = endSlots(sec, spec);
+  const parts = [];
+
+  const push = (index, label, lengthMm, note) => {
+    // この部材の両端に、どの金物が指定されているか
+    const at = [0,1].map(side => {
+      const slot = slots.find(s => s.part === index && s.side === side);
+      return slot ? endChoice(sec, slot.key) : null;   // null = 端ではない（接続側）
+    });
+    const margins = at.map(v => (v === END_CAP || v === END_NONE) ? settings.endMarginMm : 0);
+    const brackets = lengthMm > 0 ? bracketCount(lengthMm, pitch, margins[0], margins[1], 0) : 0;
+    const isEnd = v => v !== null && v !== END_CAP && v !== END_NONE;
+    const endCodes = at.filter(isEnd).slice(0, brackets);
+    parts.push({ label, lengthMm, note: note||"", margins, brackets,
+                 ends: endCodes.length, endCodes,
+                 caps: at.filter(v => v === END_CAP).length,
+                 endsAt: [isEnd(at[0]), isEnd(at[1])] });
+  };
+
+  if(shape === "階段"){
+    const runs = stairRuns(sec);
+    runs.forEach((r,i) => push(i, runs.length > 1 ? `階段 ${i+1}区間目` : "階段", r.lengthMm, r.note));
+  }else if(shape === "L字" || shape === "T字"){
+    push(0, "横手すり", Number(sec.lengthMm)||0, "");
+    push(1, "縦手すり", Number(sec.stemLengthMm)||0, "");
+  }else{
+    push(0, shape === "縦" ? "縦手すり" : "手すり", Number(sec.lengthMm)||0, "");
+  }
+
+  // コーナー加算は主となるパートに足す
+  const corners = Number(sec.corners)||0;
+  if(corners && parts[0]) parts[0].brackets += corners;
+  return parts.filter(p => p.lengthMm > 0);
+}
+
+function lineOf(group, price, qty, note){
+  const materialAmount = Math.floor(qty * price.material);
+  const laborAmount    = Math.floor(qty * price.labor);
+  const costAmount     = Math.floor(qty * (price.cost || 0));   // 実行原価（イエファン購入価格）
+  return { group, code:price.code, name:price.name, spec:price.spec, qty, unit:price.unit,
+           materialUnit:price.material, laborUnit:price.labor, maker:price.maker, model:price.model,
+           list:price.list, cost:price.cost || 0, note:note||"",
+           materialAmount, laborAmount, costAmount, amount: materialAmount + laborAmount };
+}
+
+/* ブラケットの本数と種類を決める。計算と線画プレビューで同じ結果を使う */
+function bracketPlan(sec, spec){
+  const corners = Number(sec.corners)||0;
+  const shape = sec.shape || "横";
+
+  if(spec.mode === "bath"){
+    const dflt = BATH_BRACKETS[sec.productCode || spec.products[0]] || 2;
+    const qty = sec.bracketQty === "" || sec.bracketQty == null ? dflt : Math.max(Number(sec.bracketQty)||0, 0);
+    return { code:null, endCode:null, qty, endBr:0, caps:0, parts:[], totalLength:0,
+             breakdown:{}, manual:true, corners:0, shape };
+  }
+
+  const parts = partsOf(sec, spec);
+  const totalLength = parts.reduce((a,p) => a + p.lengthMm, 0);
+  const autoCode = (isStair(sec) && spec.stairBracket) ? spec.stairBracket : spec.bracket;
+  const endCode = (isStair(sec) && spec.stairEndBracket) ? spec.stairEndBracket : spec.endBracket;
+
+  // 手で足した端部（形状では表せない3点目・4点目など）
+  const extras = (sec.extraEnds || []).filter(v => v !== END_NONE);
+  const extraCaps = extras.filter(v => v === END_CAP).length;
+
+  // 端に付くのはエンドブラケット。カバーにした端の分は減る
+  const endBr = parts.reduce((a,p) => a + p.ends, 0) + (extras.length - extraCaps);
+  const caps  = parts.reduce((a,p) => a + p.caps, 0) + extraCaps;
+
+  // 端部ごとに選んだ金物を集計する。既定と同じ商品を選んだ場合も1つにまとめる
+  const slotPrice = prices.find(p => p.code === endCode);
+  const slotModel = slotPrice ? (slotPrice.model || "") : "";
+  const endCounts = {};
+  const countEnd = code => {
+    const c = (code === END_DEFAULT || (slotModel && code === slotModel)) ? endCode : code;
+    endCounts[c] = (endCounts[c] || 0) + 1;
+  };
+  parts.forEach(p => p.endCodes.forEach(countEnd));
+  extras.filter(v => v !== END_CAP).forEach(countEnd);
+
+  // 中間の金具。手動なら選んだ種類ごとの個数、自動なら通常の中間受け金具でまとめる
+  let mid, breakdown, manual;
+  if(sec.bracketMode === "manual"){
+    manual = true;
+    breakdown = {};
+    brkRows(sec).forEach(row => {
+      const n = Math.max(Number(row.qty)||0, 0);
+      if(row.code && n > 0) breakdown[row.code] = (breakdown[row.code] || 0) + n;
+    });
+    mid = Object.values(breakdown).reduce((a,b) => a+b, 0);
+  }else{
+    manual = false;
+    mid = parts.reduce((a,p) => a + Math.max(p.brackets - p.ends, 0), 0);
+    breakdown = mid > 0 ? { [autoCode]: mid } : {};
+  }
+
+  return { code: autoCode, endCode, endCounts, qty: endBr + mid, endBr, mid, breakdown,
+           caps, parts, totalLength, manual, corners, shape };
+}
+
+/* 区間の明細。どの種類の手すりでも、最後に手入力の「追加施工費」を足す */
+function buildSectionItems(sec){
+  const items = buildSectionItemsBase(sec);
+  const extra = Math.max(Math.round(Number(sec.extraLabor) || 0), 0);
+  if(extra > 0){
+    items.push(lineOf(sec.place || "（場所未記入）", {
+      code:"EXTRA-LABOR", name:"追加施工費", spec:"", unit:"式",
+      material:0, labor:extra, cost:0, maker:"", model:"", list:0
+    }, 1, ""));
+  }
+  return items;
+}
+
+function buildSectionItemsBase(sec){
+  const spec = specOf(sec.specCode || settings.defaultSpec);
+  const items = [];
+  const place = sec.place || "（場所未記入）";
+  const shape = sec.shape || "横";
+
+  const add = (code, qty, note, override) => {
+    if(!code || !(qty > 0)) return;
+    const p = override || priceOf(code);
+    if(!p) throw new Error("単価マスタにないコード: " + code);
+    items.push(lineOf(place, p, qty, note));
+  };
+
+  /* --- 浴室手すり：既製品＋ブラケット数×下地別の取付単価 --- */
+  if(spec.mode === "bath"){
+    const productCode = sec.productCode || spec.products[0];
+    add(productCode, Math.max(Number(sec.qty ?? 1),0), shape + "手すり");
+    const bp = bracketPlan(sec, spec, 0);
+    const mount = spec.mounts.find(m => m.key === sec.mount) || spec.mounts[0];
+    add(mount.code, bp.qty, `${mount.key} ／ 取付${bp.qty}箇所`);
+    return items;
+  }
+
+  /* --- 屋外手すり：柱の本数＋ブラケット数。下地補強は考えない --- */
+  if(spec.mode === "outdoor"){
+    const bp = bracketPlan(sec, spec);
+    const lengthMm = bp.totalLength;
+    add(spec.rail, toMeters(lengthMm), `L=${Math.round(lengthMm)}mm`);
+    if(sec.mountType !== "壁付け"){
+      add(spec.post, Math.max(Number(sec.posts)||0, 0), "建込共");
+    }
+    const outNote = sec.mountType === "壁付け" ? "壁付け（下地ありの前提）" : "支柱・壁面への取付";
+    addEndBrackets(add, bp, "端部");
+    Object.entries(bp.breakdown).forEach(([code, q]) => add(code, q, outNote));
+    add(spec.joint, totalJoints(bp), `定尺${settings.standardMm}mm`);
+    add(spec.end, bp.caps, "エンドブラケットが付かない端部のカバー");
+    addSpacer(add, sec, bp);
+    return items;
+  }
+
+  /* --- 木製丸棒φ35：長さから部材を拾う。L字T字は縦横、階段は区間ごとに拾う --- */
+  const bp = bracketPlan(sec, spec);
+  const lengthMm = bp.totalLength;
+
+  // 手すり棒はパートごとの内訳を備考に出す
+  const railNote = bp.parts.map(p =>
+    `${p.label} ${p.note || `L=${Math.round(p.lengthMm)}mm`}`).join(" ／ ");
+  add(spec.rail, toMeters(lengthMm), railNote);
+
+  let note;
+  if(bp.manual){
+    note = "本数を手入力";
+  }else{
+    note = `ピッチ${spec.pitch}mm以内`;
+    if(isStair(sec) && spec.stairBracket) note += " 階段のため自在ブラケット";
+    if(bp.corners) note += ` コーナー${bp.corners}箇所分を加算`;
+  }
+  const endNote = bp.parts.length > 1
+    ? `端部（${bp.parts.map(p => `${p.label}${p.ends}`).join("・")}）` : "端部";
+  addEndBrackets(add, bp, endNote);
+  Object.entries(bp.breakdown).forEach(([code, q]) => add(code, q, note));
+
+  add(spec.joint, totalJoints(bp), `定尺${settings.standardMm}mm`);
+  add(spec.corner, bp.corners, "");
+  // 縦手すりと横手すりの接続金具。斜めに接続する場合は自在タイプ
+  const flexNote = sec.flex ? "斜め接続対応（自在）" : "";
+  if(shape === "L字") add(sec.flex ? spec.ellFlex : spec.ell, 1, flexNote);
+  if(shape === "T字") add(sec.flex ? spec.teeFlex : spec.tee, 1, flexNote);
+  add(spec.end, bp.caps, "エンドブラケットが付かない端部のカバー");
+  addSpacer(add, sec, bp);
+
+  if(sec.base === "なし") add("GB-P", toMeters(lengthMm), "下地なしのため補強板を計上");
+  else if(sec.base === "不明") add("GB-C", 1, "現地で下地確認。補強が必要な場合は別途");
+
+  return items;
+}
+
+/* ジョイントはパートごとに定尺を超えた分だけ必要になる */
+function totalJoints(bp){
+  return (bp.parts||[]).reduce((a,p) => a + jointCount(p.lengthMm, settings.standardMm), 0);
+}
+
+/* スペーサー。個数を入れていなければブラケットの総数と同じだけ計上する */
+function addSpacer(add, sec, bp){
+  if(!sec.spacer) return;
+  const qty = (sec.spacerQty === "" || sec.spacerQty == null)
+    ? bp.qty : Math.max(Number(sec.spacerQty)||0, 0);
+  add(SPACER_CODE, qty, sec.spacerQty === "" || sec.spacerQty == null ? "ブラケットと同数" : "");
+}
+
+function buildEstimate(c){
+  const items = [];
+  (c.sections||[]).forEach(sec => { items.push(...buildSectionItems(sec)); });
+
+
+  const materialTotal = items.reduce((a,i)=>a+i.materialAmount,0);
+  const laborTotal    = items.reduce((a,i)=>a+i.laborAmount,0);
+  const costTotal     = items.reduce((a,i)=>a+i.costAmount,0);   // 材料の実行原価
+  const directTotal   = materialTotal + laborTotal;
+  const subtotal = directTotal;
+  const tax      = Math.floor(subtotal * settings.taxRate);
+  const total    = subtotal + tax;
+
+  return { items, materialTotal, laborTotal, costTotal,
+           materialMargin: materialTotal - costTotal,
+           directTotal, subtotal, tax, total };
+}
+
+/* 規格の表示。品番は別の列に出るので、規格の末尾から取り除く */
+function specText(item){
+  const spec = item.spec || "";
+  return item.model && spec.endsWith(item.model)
+    ? spec.slice(0, -item.model.length).trim()
+    : spec;
+}
+
+/* 同じ品目をまとめた材料リスト。式で計上する項目（養生・処分）は除く */
+function materialList(items){
+  const byCode = {};
+  items.forEach(i => {
+    if(i.unit === "式") return;
+    const cur = byCode[i.code];
+    if(cur){
+      cur.qty = Math.round((cur.qty + i.qty) * 10) / 10;
+      cur.materialAmount += i.materialAmount;
+    }else{
+      byCode[i.code] = { code:i.code, name:i.name, spec:i.spec, model:i.model,
+                         unit:i.unit, qty:i.qty, materialAmount:i.materialAmount };
+    }
+  });
+  return Object.values(byCode);
+}
+
+/* ============================================================
+   画面
+   ============================================================ */
+const app = document.getElementById("app");
+const titleEl = document.getElementById("title");
+const backBtn = document.getElementById("back");
+const gearBtn = document.getElementById("gear");
+let view = { name:"home" };
+
+const yen = n => "¥" + Math.round(n).toLocaleString("ja-JP");
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+// toISOString はUTCになり日本時間だと前日になることがあるので、端末のローカル日付を使う
+const today = () => {
+  const d = new Date();
+  const p = n => String(n).padStart(2,"0");
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+};
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+const PERIOD = "1日";  // 手すり工事は1日で終わる前提。案件ごとに変えない
+
+function newCase(){
+  return { id:uid(), name:"", date:today(), note:"", updated:Date.now(),
+           sections:[ newSection() ] };
+}
+function newSection(){
+  return { place:"", specCode:settings.defaultSpec, shape:"横", lengthMm:"",
+           photos:[],
+           steps:"", riser:"", tread:"", base:"あり", corners:0, ends:2,
+           stemLengthMm:"", runs:[{lengthMm:""}],
+           bracketMode:"auto", bracketQty:"", endChoices:{}, extraEnds:[], brk:{}, spacer:false, spacerQty:"",
+           productCode:"", qty:1, mount:"タイル・コンクリート下地",
+           mountType:"柱を立てる", posts:"", flex:false,
+           extraLabor:"" };
+}
+
+/* 手すりとブラケットの位置を線画で描く（本数の目視確認用）。形状で描き分ける
+   L字・T字は「縦手すりに横手すりが接続する」形。自在金具のときは横手すりを斜めに描く */
+function railDiagram(plan, spec, shape, flex){
+  const n = Math.round(plan.qty)||0;
+  const parts = plan.parts || [];
+  const W = 300, H = 96, pad = 16;
+  const cx = W/2, top = pad, bottom = H - pad;
+  const stemX = pad + 26;                 // 縦手すりの位置
+  const tilt = flex ? -18 : 0;            // 斜め接続のときの横手すりの傾き
+
+  // パートと同じ順番で線分を用意する
+  let segs = [], railSvg = "";
+  const line = (a,b,c,d) => `<line x1="${a.toFixed(1)}" y1="${b.toFixed(1)}" x2="${c.toFixed(1)}" y2="${d.toFixed(1)}" class="rail"/>`;
+
+  if(spec.mode === "bath"){
+    if(shape === "縦"){ segs = [[cx, bottom, cx, top]]; }
+    else if(shape === "L字" || shape === "T字"){
+      const y = shape === "T字" ? H*0.5 : bottom;
+      segs = [[stemX, y, W-pad, y], [stemX, bottom, stemX, top]];
+    }else{ segs = [[pad, H/2, W-pad, H/2]]; }
+    railSvg = segs.map(s => line(...s)).join("");
+  }else if(shape === "階段"){
+    // 区間の数だけ斜めの線を階段状に並べる
+    const k = Math.max(parts.length, 1);
+    const stepW = (W - 2*pad)/k, rise = (H - 2*pad)/k;
+    const gapW = k > 1 ? stepW*0.18 : 0;   // 踊り場ぶんの隙間。区間の切れ目を分かるようにする
+    for(let i=0; i<k; i++){
+      const x1 = pad + i*stepW + (i ? gapW/2 : 0);
+      const x2 = pad + (i+1)*stepW - (i < k-1 ? gapW/2 : 0);
+      segs.push([x1, bottom - i*rise, x2, bottom - (i+1)*rise]);
+    }
+    railSvg = segs.map(s => line(...s)).join("");
+  }else if(shape === "T字" || shape === "L字"){
+    // T字は縦手すりの途中から、L字は下端から横手すりが出る
+    const y = shape === "T字" ? H*0.5 : bottom;
+    segs = [[stemX, y, W-pad, y+tilt], [stemX, bottom, stemX, top]];
+    railSvg = line(stemX, bottom, stemX, top) + line(stemX, y, W-pad, y+tilt) +
+              (flex ? `<circle cx="${stemX}" cy="${y}" r="7" class="flex"/>` : "");
+  }else if(shape === "縦"){
+    segs = [[cx, bottom, cx, top]];
+    railSvg = line(...segs[0]);
+  }else{
+    segs = [[pad, H/2, W-pad, H/2]];
+    railSvg = line(...segs[0]);
+  }
+
+  let dots = "", marks = "", over = false;
+  const gaps = [];
+
+  // 手動指定のときは総数しか分からないので、主パートにまとめて配る
+  const manualCounts = plan.manual
+    ? parts.map((p,i) => i === 0 ? Math.max(n - (parts.length-1), 0) : 1) : null;
+
+  segs.forEach((s, si) => {
+    const part = parts[si];
+    if(!part && spec.mode !== "bath") return;
+    const c = spec.mode === "bath" ? (si === 0 ? n : 0)
+            : (manualCounts ? manualCounts[si] : part.brackets);
+    if(!(c > 0)) return;
+
+    const L = part ? part.lengthMm : 0;
+    const margins = part ? part.margins : [0,0];
+    const capped = [margins[0] > 0, margins[1] > 0];
+    const endsAt = part ? (part.endsAt || [!capped[0], !capped[1]]) : [false,false];
+
+    let t0 = 0.08, t1 = 0.92;
+    if(L > 0){
+      const a = margins[0]/L, b = 1 - margins[1]/L;
+      if(b > a){ t0 = a; t1 = b; }
+    }
+    for(let i=0; i<c; i++){
+      // 点が1つのときは、接続部と重ならないよう自由端寄りに置く
+      const single = endsAt[1] ? 0.85 : 0.5;
+      const t = (c === 1) ? single : (t0 + (t1-t0)*i/(c-1));
+      const x = s[0] + (s[2]-s[0])*t, y = s[1] + (s[3]-s[1])*t;
+      const atStart = (c === 1) ? endsAt[1] === false : i === 0;
+      const atEnd   = (c === 1) ? endsAt[1] === true  : i === c-1;
+      const isEndBr = spec.mode !== "bath" && part && part.ends > 0 &&
+                      ((atStart && endsAt[0]) || (atEnd && endsAt[1]));
+      dots += isEndBr
+        ? `<rect x="${(x-5).toFixed(1)}" y="${(y-5).toFixed(1)}" width="10" height="10" rx="2"/>`
+        : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/>`;
+    }
+    // カバー（エンドキャップ）は線の端に直交する短い線で表す
+    if(spec.mode !== "bath"){
+      const dx = s[2]-s[0], dy = s[3]-s[1], len = Math.hypot(dx,dy) || 1;
+      const nx = -dy/len*7, ny = dx/len*7;
+      [[s[0],s[1],0],[s[2],s[3],1]].forEach(([px,py,idx]) => {
+        if(!capped[idx]) return;
+        marks += `<line x1="${(px-nx).toFixed(1)}" y1="${(py-ny).toFixed(1)}" x2="${(px+nx).toFixed(1)}" y2="${(py+ny).toFixed(1)}" class="cap"/>`;
+      });
+    }
+    // 間隔のチェックはパートごとに行う
+    if(c >= 2 && L > 0){
+      let a = margins[0], b = L - margins[1];
+      if(b <= a){ a = L*0.15; b = L*0.85; }
+      const g = (b - a)/(c - 1);
+      gaps.push(Math.round(g));
+      if(spec.pitch && g > spec.pitch) over = true;
+    }
+  });
+
+  const label = spec.mode === "bath" ? "取付" : "ブラケット";
+  const endText = spec.mode === "bath" ? ""
+    : ` ／ 端部 ${[(plan.endBr ? `エンドブラケット${plan.endBr}` : ""),
+                  (plan.caps ? `カバー${plan.caps}` : "")].filter(Boolean).join("・") || "なし"}`;
+  const lenText = parts.length > 1
+    ? `合計 ${Math.round(plan.totalLength)}mm（${parts.map(p => `${p.label} ${Math.round(p.lengthMm)}`).join("・")}） ／ `
+    : (plan.totalLength > 0 ? `全長 ${Math.round(plan.totalLength)}mm ／ ` : "");
+  const caption = n === 0
+    ? `${label}の個数が未入力です`
+    : lenText + `${label} ${n}本` +
+      (gaps.length ? ` ／ 間隔 約${[...new Set(gaps)].join("・")}mm` : "") +
+      (plan.manual && spec.mode !== "bath" ? "（手動）" : "") + endText;
+
+  return `
+    <svg viewBox="0 0 ${W} ${H}" class="diagram" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      ${railSvg}
+      <g class="caps">${marks}</g>
+      <g class="brk ${over?"over":""}">${dots}</g>
+    </svg>
+    <div class="note ${over?"warn":""}">${esc(caption)}${
+      over ? `<br>間隔が推奨${spec.pitch}mm以内を超えています。本数を見直してください。` : ""}</div>`;
+}
+
+function go(v){ view = v; render(); window.scrollTo(0,0); }
+
+backBtn.onclick = () => {
+  if(view.name === "result") go({name:"edit", id:view.id});
+  else go({name:"home"});
+};
+gearBtn.onclick = () => go({name:"settings"});
+
+function render(){
+  backBtn.style.display = view.name === "home" ? "none" : "";
+  gearBtn.style.display = view.name === "home" ? "" : "none";
+  if(view.name === "home") renderHome();
+  else if(view.name === "edit") renderEdit();
+  else if(view.name === "result") renderResult();
+  else if(view.name === "settings") renderSettings();
+}
+
+/* ---------- ホーム ---------- */
+function renderHome(){
+  titleEl.textContent = "手すり工事 見積";
+  document.title = "手すり工事 見積";
+  const sorted = [...cases].sort((a,b)=>b.updated-a.updated);
+  const list = sorted.length ? sorted.map(c => {
+    let total = 0;
+    try{ total = buildEstimate(c).total; }catch(e){}
+    return `<div class="list-item" data-open="${c.id}">
+      <div class="body">
+        <div class="name">${esc(c.name || "（案件名なし）")}</div>
+        <div class="muted">${esc(c.date)}　${(c.sections||[]).length}区間</div>
+      </div>
+      <div class="amount">${yen(total)}</div>
+    </div>`;
+  }).join("") : `<div class="empty">まだ見積がありません。<br>下のボタンから作成してください。</div>`;
+
+  app.innerHTML = list +
+    `<button class="btn" id="new">＋ 新しい見積を作る</button>`;
+
+  app.querySelectorAll("[data-open]").forEach(el => {
+    el.onclick = () => go({name:"edit", id:el.dataset.open});
+  });
+  document.getElementById("new").onclick = () => {
+    const c = newCase();
+    cases.push(c); save(KEY_CASES, cases);
+    go({name:"edit", id:c.id});
+  };
+}
+
+/* ---------- 編集 ---------- */
+function currentCase(){ return cases.find(c => c.id === view.id); }
+
+function renderEdit(){
+  const c = currentCase();
+  if(!c){ go({name:"home"}); return; }
+  document.title = "手すり工事 見積";
+  // 古い形式（階段が1区間ぶんだけ／段数・蹴上・踏面から算出）を区間の配列・長さ直接入力に移す
+  (c.sections||[]).forEach(sec => {
+    if(!sec.runs || !sec.runs.length){
+      sec.runs = [{lengthMm: sec.lengthMm ?? "", steps: sec.steps ?? "", riser: sec.riser ?? "", tread: sec.tread ?? ""}];
+    }
+    sec.runs.forEach(r => {
+      if((r.lengthMm == null || r.lengthMm === "") && Number(r.steps) > 0){
+        const riser = Number(r.riser) || 190, tread = Number(r.tread) || 240;
+        r.lengthMm = Math.round(Number(r.steps) * Math.hypot(riser, tread) + 450 + 450);
+      }
+    });
+  });
+  titleEl.textContent = c.name || "新しい見積";
+
+  const specOptions = RAIL_SPECS.map(s =>
+    `<option value="${s.code}">${esc(s.name)}</option>`).join("");
+
+  const sectionCards = (c.sections||[]).map((sec,i) => `
+    <div class="card" data-sec="${i}">
+      <div class="sec-head">
+        <span class="n">区間 ${i+1}</span>
+        <button class="x" data-del="${i}" title="削除">✕</button>
+      </div>
+      <label>場所</label>
+      <input data-f="place" value="${esc(sec.place)}" placeholder="玄関・廊下・階段など">
+      <div class="chips">
+        ${["玄関","廊下","トイレ","浴室","洗面","階段","屋外"].map(p=>`<button class="chip" data-place="${p}">${p}</button>`).join("")}
+      </div>
+
+      <label>現場写真</label>
+      <div data-photos></div>
+
+      <label>手すりの種類</label>
+      <select data-f="specCode">${specOptions}</select>
+
+      <div data-shape>
+        <label>形状</label>
+        <div class="chips shape">
+          ${["横","縦","L字","T字","階段"].map(s=>`<button class="chip" data-shape-btn="${s}">${s}</button>`).join("")}
+        </div>
+        <div data-flex>
+          <label style="margin-top:12px">
+            <input type="checkbox" data-f="flex" ${sec.flex?"checked":""}>横手すりが斜めに接続する（自在金具）
+          </label>
+          <div class="note">縦手すりとの接続部を角度調整できる自在ジョイントにします。</div>
+        </div>
+      </div>
+
+      <!-- 浴室手すり -->
+      <div data-bath>
+        <label>製品（TOTO インテリア・バー Fシリーズ）</label>
+        <select data-f="productCode">${
+          BATH_SPEC.products.map(code => {
+            const p = priceOf(code);
+            return p ? `<option value="${code}">${esc(p.name)}${p.material||p.labor?"":"（単価未入力）"}</option>` : "";
+          }).join("")}</select>
+        <div class="row">
+          <div><label>本数</label><input data-f="qty" type="number" inputmode="numeric" value="${esc(sec.qty ?? 1)}"></div>
+          <div><label>取付箇所（ブラケット数）</label><input data-f="bracketQty" type="number" inputmode="numeric" value="${esc(sec.bracketQty)}"></div>
+        </div>
+        <label>下地（取付工法）</label>
+        <select data-f="mount">${BATH_SPEC.mounts.map(m=>`<option value="${m.key}">${m.key}</option>`).join("")}</select>
+        <div class="note">工法で取付単価が変わります。取付箇所の数がそのまま取付費の数量になります。</div>
+      </div>
+
+      <!-- 屋外手すり -->
+      <div data-outdoor>
+        <label>長さ（mm）</label>
+        <input data-f="lengthMmOut" type="number" inputmode="numeric" value="${esc(sec.lengthMm)}" placeholder="例: 3000">
+        <label>取付方法</label>
+        <select data-f="mountType">
+          <option value="柱を立てる">柱を立てる</option>
+          <option value="壁付け">壁に付ける</option>
+        </select>
+        <div data-posts>
+          <label>柱の本数</label>
+          <input data-f="posts" type="number" inputmode="numeric" value="${esc(sec.posts)}" placeholder="例: 3">
+        </div>
+        <div class="note">壁付けの場合は下地ありの前提で計算します（下地補強は計上しません）。</div>
+      </div>
+
+      <!-- 木製丸棒 -->
+      <div data-wood>
+        <div data-flat>
+          <label>長さ（mm）</label>
+          <input data-f="lengthMm" type="number" inputmode="numeric" value="${esc(sec.lengthMm)}" placeholder="例: 1800">
+        </div>
+        <div data-bent>
+          <label>横手すりの長さ（mm）</label>
+          <input data-f="lengthMm" type="number" inputmode="numeric" value="${esc(sec.lengthMm)}" placeholder="例: 1800">
+          <label>縦手すりの長さ（mm）</label>
+          <input data-f="stemLengthMm" type="number" inputmode="numeric" value="${esc(sec.stemLengthMm)}" placeholder="例: 800">
+        </div>
+        <div data-stair>
+          ${(sec.runs||[]).map((r,ri) => `
+            <div class="run" data-run="${ri}">
+              <div class="sec-head">
+                <span class="n">${ri+1}区間目</span>
+                ${(sec.runs.length > 1) ? `<button class="x" data-delrun="${ri}">✕</button>` : ""}
+              </div>
+              <label>長さ（mm）</label>
+              <input data-run-f="lengthMm" data-ri="${ri}" type="number" inputmode="numeric" value="${esc(r.lengthMm)}" placeholder="例: 3800">
+            </div>`).join("")}
+          <button class="btn sub" data-addrun style="margin-top:8px;padding:10px;font-size:14px">＋ 階段の区間を追加（踊り場で分かれる場合）</button>
+          <div class="note">現地で測った実際の斜め長さを入力してください。ブラケットは自在タイプになります。</div>
+        </div>
+        <label>下地</label>
+        <select data-f="base">
+          <option value="あり">あり（補強不要）</option>
+          <option value="なし">なし（補強板を入れる）</option>
+          <option value="不明">不明（現地で確認）</option>
+        </select>
+      </div>
+
+      <!-- ブラケット（木製・屋外） -->
+      <div data-brk>
+        <label>ブラケット</label>
+        <select data-f="bracketMode">
+          <option value="auto">自動で計算する</option>
+          <option value="manual">自分で選ぶ</option>
+        </select>
+        <div data-manual>
+          <div data-brkrows></div>
+          <div class="note">端部のエンドブラケットは下の「端部の金物」で選びます。ここには中間の金具だけ入れてください。</div>
+        </div>
+
+        <label style="margin-top:14px">
+          <input type="checkbox" data-f="spacer" ${sec.spacer?"checked":""}>スペーサーを入れる
+        </label>
+        <div data-spacer>
+          <label>スペーサーの個数</label>
+          <input data-f="spacerQty" type="number" inputmode="numeric" value="${esc(sec.spacerQty)}"
+                 placeholder="空欄ならブラケットと同数">
+        </div>
+
+        <label>端部の金物</label>
+        <div data-endrows></div>
+        <div class="note">端ごとに使う金物を選べます。エンドブラケットは端そのものに付くので、割付もそこから始めます。</div>
+      </div>
+
+      <label>追加の施工費（円）</label>
+      <input data-f="extraLabor" type="number" inputmode="numeric"
+        value="${esc(sec.extraLabor)}" placeholder="例: 3000">
+      <div class="note">手間のかかる箇所の上乗せです。見積書では項目として出さず、この区間の取付費に含めます。</div>
+
+      <details data-detail>
+        <summary>詳細（コーナー・端部）</summary>
+        <div class="row" data-cornerends>
+          <div><label>コーナー数</label><input data-f="corners" type="number" inputmode="numeric" value="${esc(sec.corners)}"></div>
+          <div><label>端部の数</label><input data-f="ends" type="number" inputmode="numeric" value="${esc(sec.ends)}"></div>
+        </div>
+      </details>
+      <div data-preview></div>
+    </div>`).join("");
+
+  app.innerHTML = `
+    <div class="card">
+      <h2>案件情報</h2>
+      <label>案件名</label>
+      <input data-c="name" value="${esc(c.name)}" placeholder="〇〇様邸 手すり取付工事">
+      <label>宛先（お客様）</label>
+      <select data-c="customer">
+        <option value="">（未選択）</option>
+        ${(settings.customers||[]).map(name =>
+          `<option value="${esc(name)}"${name === c.customer ? " selected" : ""}>${esc(name)}</option>`).join("")}
+      </select>
+      ${(settings.customers||[]).length ? "" :
+        `<div class="note">設定画面の「お客様（宛先）の登録」で追加すると、ここから選べます。</div>`}
+      <label>見積日</label><input data-c="date" type="date" value="${esc(c.date)}">
+      <div class="note">工期は ${PERIOD} 固定です。</div>
+      <label>備考</label>
+      <textarea data-c="note" rows="2" placeholder="下地状況により金額が変わる場合があります">${esc(c.note)}</textarea>
+    </div>
+
+    ${sectionCards}
+
+    <button class="btn sub" id="addsec">＋ 区間を追加</button>
+    <button class="btn" id="calc">見積を計算する</button>
+    <button class="btn del" id="delcase">この見積を削除</button>
+  `;
+
+  // 値の復元（select/checkbox）
+  (c.sections||[]).forEach((sec,i) => {
+    const card = app.querySelector(`[data-sec="${i}"]`);
+    card.querySelector('[data-f="specCode"]').value = sec.specCode || settings.defaultSpec;
+    card.querySelector('[data-f="base"]').value = sec.base || "あり";
+    card.querySelector('[data-f="bracketMode"]').value = sec.bracketMode || "auto";
+    card.querySelector('[data-f="productCode"]').value = sec.productCode || BATH_SPEC.products[0];
+    card.querySelector('[data-f="mount"]').value = sec.mount || BATH_SPEC.mounts[0].key;
+    card.querySelector('[data-f="mountType"]').value = sec.mountType || "柱を立てる";
+    toggleMode(card, sec);
+    renderPhotos(card, sec, c);
+    renderBrkRows(card, sec, () => refreshSection(card, sec, c));
+    renderEndRows(card, sec, () => refreshSection(card, sec, c));
+    updatePreview(card, sec);
+  });
+
+  // 案件情報の変更
+  app.querySelectorAll("[data-c]").forEach(el => {
+    el.oninput = el.onchange = () => {
+      const f = el.dataset.c;
+      c[f] = el.type === "checkbox" ? el.checked : el.value;
+      if(f === "name") titleEl.textContent = c.name || "新しい見積";
+      touch(c);
+    };
+  });
+
+  // 区間の変更
+  app.querySelectorAll("[data-sec]").forEach(card => {
+    const i = Number(card.dataset.sec);
+    const sec = c.sections[i];
+    card.querySelectorAll("[data-f]").forEach(el => {
+      el.oninput = el.onchange = () => {
+        const f = el.dataset.f;
+        // 屋外の長さ欄は同じ lengthMm に入れる
+        const key = f === "lengthMmOut" ? "lengthMm" : f;
+        sec[key] = el.type === "checkbox" ? el.checked : el.value;
+        if(f === "specCode" || f === "bracketMode" || f === "mountType" || f === "productCode" || f === "spacer"){
+          // 種類を変えたら、そのタイプに合った形状を選び直す
+          if(f === "specCode"){
+            sec.brk = {};
+            const shapes = specOf(sec.specCode).shapes;
+            if(shapes && !shapes.includes(sec.shape)) sec.shape = shapes[0];
+            if(!shapes) sec.shape = "横";
+            sec.bracketQty = "";
+          }
+          if(f === "productCode") sec.bracketQty = "";
+          toggleMode(card, sec);
+        }
+        renderBrkRows(card, sec, () => refreshSection(card, sec, c));
+        renderEndRows(card, sec, () => refreshSection(card, sec, c));
+        updatePreview(card, sec);
+        touch(c);
+      };
+    });
+    // 階段の区間
+    card.querySelectorAll("[data-run-f]").forEach(inp => {
+      inp.oninput = () => {
+        const ri = Number(inp.dataset.ri);
+        sec.runs[ri][inp.dataset.runF] = inp.value;
+        // 区間が増減すると端部の数も変わるので作り直す
+        renderEndRows(card, sec, () => refreshSection(card, sec, c));
+        updatePreview(card, sec);
+        touch(c);
+      };
+    });
+    const addRun = card.querySelector("[data-addrun]");
+    if(addRun) addRun.onclick = () => {
+      sec.runs.push({lengthMm:""});
+      touch(c); render();
+    };
+    card.querySelectorAll("[data-delrun]").forEach(btn => {
+      btn.onclick = () => {
+        sec.runs.splice(Number(btn.dataset.delrun), 1);
+        touch(c); render();
+      };
+    });
+    card.querySelectorAll("[data-shape-btn]").forEach(btn => {
+      btn.onclick = () => {
+        sec.shape = btn.dataset.shapeBtn;
+        refreshSection(card, sec, c);
+      };
+    });
+    card.querySelectorAll("[data-place]").forEach(btn => {
+      btn.onclick = () => {
+        sec.place = btn.dataset.place;
+        card.querySelector('[data-f="place"]').value = sec.place;
+        touch(c);
+      };
+    });
+    card.querySelector("[data-del]").onclick = () => {
+      if(c.sections.length <= 1){ alert("区間は1つ以上必要です。"); return; }
+      const n = (sec.photos || []).length;
+      if(!confirm(`区間${i+1}を削除しますか？${n ? `（写真${n}枚も消えます）` : ""}`)) return;
+      c.sections.splice(i,1); touch(c); prunePhotos(); render();
+    };
+  });
+
+  document.getElementById("addsec").onclick = () => {
+    c.sections.push(newSection()); touch(c); render();
+    window.scrollTo(0, document.body.scrollHeight);
+  };
+  document.getElementById("calc").onclick = () => {
+    try{ buildEstimate(c); }
+    catch(e){ alert("計算できませんでした: " + e.message); return; }
+    touch(c); go({name:"result", id:c.id});
+  };
+  document.getElementById("delcase").onclick = () => {
+    const n = photoIdsOf(c).length;
+    if(!confirm(`この見積を削除しますか？（元に戻せません${n ? `／写真${n}枚も消えます` : ""}）`)) return;
+    cases = cases.filter(x => x.id !== c.id);
+    save(KEY_CASES, cases);
+    prunePhotos();
+    go({name:"home"});
+  };
+}
+
+/* 手すりの種類に応じて入力欄を出し分ける */
+function toggleMode(card, sec){
+  const spec = specOf(sec.specCode || settings.defaultSpec);
+  const show = (sel, on) => { const el = card.querySelector(sel); if(el) el.style.display = on ? "block" : "none"; };
+
+  show("[data-bath]",    spec.mode === "bath");
+  show("[data-outdoor]", spec.mode === "outdoor");
+  show("[data-wood]",    spec.mode === "wood");
+  show("[data-brk]",     spec.mode !== "bath");
+  show("[data-cornerends]", spec.mode === "wood");
+
+  // 形状（屋外は使わない）。選べる形状だけボタンを出す
+  const shapes = spec.shapes || [];
+  show("[data-shape]", shapes.length > 0);
+  card.querySelectorAll("[data-shape-btn]").forEach(btn => {
+    const s = btn.dataset.shapeBtn;
+    btn.style.display = shapes.includes(s) ? "" : "none";
+    btn.classList.toggle("on", s === (sec.shape || shapes[0]));
+  });
+  // 自在金具は、木製のL字・T字のときだけ選べる（浴室は製品一体）
+  const bent = sec.shape === "L字" || sec.shape === "T字";
+  show("[data-flex]", spec.mode === "wood" && bent);
+  if(card.querySelector("[data-cornerends]") && spec.mode === "wood"){
+    card.querySelector("[data-cornerends]").style.display = "flex";
+  }
+
+  if(spec.mode === "bath"){
+    // 取付箇所の初期値を製品から入れておく
+    const input = card.querySelector('[data-f="bracketQty"]');
+    if(input && (sec.bracketQty === "" || sec.bracketQty == null)){
+      input.value = BATH_BRACKETS[sec.productCode || spec.products[0]] || 2;
+    }
+    return;
+  }
+
+  if(spec.mode === "outdoor"){
+    show("[data-posts]", sec.mountType !== "壁付け");
+  }else{
+    const bent = sec.shape === "L字" || sec.shape === "T字";
+    show("[data-flat]",  !isStair(sec) && !bent);
+    show("[data-bent]",  bent);
+    show("[data-stair]",  isStair(sec));
+  }
+
+  show("[data-manual]", sec.bracketMode === "manual");
+  show("[data-spacer]", !!sec.spacer);
+}
+
+/* ---------- 画像つきの金具選択 ---------- */
+/* opts: {title, groups:[{title,items:[{value,name,model,price,note}]}], current, onPick} */
+function openPicker(opts){
+  const box = document.createElement("div");
+  box.className = "picker";
+  box.innerHTML = `
+    <div class="picker-inner">
+      <div class="picker-head">
+        <span>${esc(opts.title || "金具を選ぶ")}</span>
+        <button class="picker-close" type="button">閉じる</button>
+      </div>
+      <div class="picker-body">
+        ${opts.groups.map(g => `
+          <div class="picker-group">
+            <div class="brk-title">${esc(g.title)}</div>
+            <div class="picker-grid">
+              ${g.items.map(it => {
+                const img = it.value ? imageOf(it.value) : "";
+                return `<button type="button" class="pick${it.value === opts.current ? " on" : ""}" data-pick="${esc(it.value)}">
+                  <span class="pick-img">${img
+                    ? `<img src="${img}" alt="">`
+                    : `<span class="pick-noimg">${esc(it.model || "画像なし")}</span>`}</span>
+                  <span class="pick-text">
+                    <span class="pick-name">${esc(it.name)}</span>
+                    ${it.model ? `<span class="pick-sub">${esc(it.model)}</span>` : ""}
+                    ${it.price != null ? `<span class="pick-sub">${it.price.toLocaleString("ja-JP")}円</span>` : ""}
+                  </span>
+                </button>`;
+              }).join("")}
+            </div>
+          </div>`).join("")}
+      </div>
+    </div>`;
+
+  const close = () => box.remove();
+  box.querySelector(".picker-close").onclick = close;
+  box.onclick = ev => { if(ev.target === box) close(); };
+  box.querySelectorAll("[data-pick]").forEach(btn => {
+    btn.onclick = () => { close(); opts.onPick(btn.dataset.pick); };
+  });
+  document.body.appendChild(box);
+}
+
+/* 商品の一覧を、画像選択の形に整える */
+function pickerGroups(items){
+  return groupByAttr(items).map(g => ({
+    title: g.title,
+    items: g.items.map(p => ({ value:p.code, name:p.name, model:p.model || p.code, price:p.material }))
+  }));
+}
+
+/* ---------- 現場写真 ---------- */
+const PHOTO_MAX_PX = 1600;   // 壁の状態が見える程度に残す
+const PHOTO_QUALITY = 0.75;
+
+/* 区間の写真を並べる。読み込みは非同期なので、枠を先に出してから画像を流し込む */
+function renderPhotos(card, sec, c){
+  const box = card.querySelector("[data-photos]");
+  if(!box) return;
+  const list = sec.photos || (sec.photos = []);
+
+  // 写真の保存領域が使えない環境（ファイルを直接開いた場合など）は、その旨を出す
+  photoDb().catch(() => {
+    box.innerHTML = `<div class="note"><span class="warn">この開き方では写真を保存できません。</span><br>
+      Safariで開くか、サーバーに置いたページとして開いてください。</div>`;
+  });
+
+  box.innerHTML =
+    `<div class="photos" style="--pc:${photoCols()}">
+      ${list.map(p => `<button type="button" class="photo" data-photoview="${esc(p.id)}"
+          aria-label="写真を開く"><span class="ph-load">…</span></button>`).join("")}
+      <label class="photo add" title="写真を追加">＋
+        <input type="file" accept="image/*" multiple data-photoadd style="display:none">
+      </label>
+    </div>` +
+    (list.length ? "" : `<div class="note">施工箇所の写真を入れておくと、見ながら入力できます。</div>`);
+
+  // 画像は保存領域から読み出して後から差し込む
+  list.forEach(p => {
+    const btn = box.querySelector(`[data-photoview="${CSS.escape(p.id)}"]`);
+    if(!btn) return;
+    getPhoto(p.id).then(rec => {
+      if(!rec){ btn.innerHTML = `<span class="ph-load">なし</span>`; return; }
+      btn.innerHTML = `<img src="${rec.dataUrl}" alt="">`;
+    }).catch(() => { btn.innerHTML = `<span class="ph-load">×</span>`; });
+  });
+
+  box.querySelector("[data-photoadd]").onchange = async ev => {
+    const files = [...(ev.target.files || [])];
+    ev.target.value = "";
+    for(const file of files){
+      try{
+        const dataUrl = await shrinkImage(file, PHOTO_MAX_PX, PHOTO_QUALITY);
+        const id = uid();
+        await putPhoto({ id, dataUrl, added: Date.now() });
+        list.push({ id, name: file.name || "" });
+      }catch(err){ alert(err.message || "写真を追加できませんでした"); }
+    }
+    touch(c);
+    renderPhotos(card, sec, c);
+  };
+
+  box.querySelectorAll("[data-photoview]").forEach(btn => {
+    btn.onclick = () => openPhotoViewer(sec, btn.dataset.photoview, () => {
+      touch(c);
+      renderPhotos(card, sec, c);
+    });
+  });
+}
+
+/* 写真を大きく見る。ここから削除もできる */
+function openPhotoViewer(sec, id, onChange){
+  const list = sec.photos || [];
+  let index = list.findIndex(p => p.id === id);
+  if(index < 0) return;
+
+  const box = document.createElement("div");
+  box.className = "picker photo-viewer";
+  box.innerHTML = `
+    <div class="picker-inner">
+      <div class="picker-head">
+        <span data-count></span>
+        <span style="display:flex;gap:8px">
+          <button class="picker-close" type="button" data-prev>‹</button>
+          <button class="picker-close" type="button" data-next>›</button>
+          <button class="picker-close" type="button" data-del>削除</button>
+          <button class="picker-close" type="button" data-close>閉じる</button>
+        </span>
+      </div>
+      <div class="picker-body photo-body"><img data-big alt=""></div>
+    </div>`;
+
+  const show = () => {
+    const cur = list[index];
+    if(!cur){ box.remove(); return; }
+    box.querySelector("[data-count]").textContent = `写真 ${index+1} / ${list.length}`;
+    box.querySelector("[data-prev]").disabled = index === 0;
+    box.querySelector("[data-next]").disabled = index === list.length - 1;
+    getPhoto(cur.id).then(rec => {
+      const img = box.querySelector("[data-big]");
+      if(img) img.src = rec ? rec.dataUrl : "";
+    });
+  };
+
+  const close = () => box.remove();
+  box.querySelector("[data-close]").onclick = close;
+  box.onclick = ev => { if(ev.target === box) close(); };
+  box.querySelector("[data-prev]").onclick = () => { if(index > 0){ index--; show(); } };
+  box.querySelector("[data-next]").onclick = () => { if(index < list.length-1){ index++; show(); } };
+  box.querySelector("[data-del]").onclick = async () => {
+    const cur = list[index];
+    if(!cur || !confirm("この写真を削除しますか？")) return;
+    list.splice(index, 1);
+    onChange();
+    prunePhotos();
+    if(!list.length){ close(); return; }
+    if(index >= list.length) index = list.length - 1;
+    show();
+  };
+
+  document.body.appendChild(box);
+  show();
+}
+
+/* 区間カードの表示をまとめて作り直す */
+function refreshSection(card, sec, c){
+  toggleMode(card, sec);
+  renderBrkRows(card, sec, () => refreshSection(card, sec, c));
+  renderEndRows(card, sec, () => refreshSection(card, sec, c));
+  updatePreview(card, sec);
+  touch(c);
+}
+
+/* 中間の金具を選ぶ行。商品を選んで個数を入れる。行はいくつでも足せる */
+function renderBrkRows(card, sec, onChange){
+  const box = card.querySelector("[data-brkrows]");
+  if(!box) return;
+  const products = bracketProducts(sec);
+  if(!products.length){
+    box.innerHTML = `<div class="note">価格表がまだ読み込まれていません。設定 → データを読み込む で取り込んでください。</div>`;
+    return;
+  }
+  const rows = brkRows(sec);
+  const groups = groupByAttr(products);
+
+  const nameOf = code => {
+    const p = products.find(x => x.code === code);
+    return p ? p.name : "（金具を選ぶ）";
+  };
+  box.innerHTML = rows.map((row, i) => {
+    const img = imageOf(row.code);
+    return `<div class="brkrow">
+      <button type="button" class="pick-btn" data-brkcode="${i}">
+        <span class="pick-img">${img ? `<img src="${img}" alt="">` : `<span class="pick-noimg">${esc(row.code || "選ぶ")}</span>`}</span>
+        <span class="t">${esc(nameOf(row.code))}</span>
+      </button>
+      <input class="brk-qty" data-brkqty="${i}" type="number" inputmode="numeric"
+             value="${esc(row.qty ?? "")}" placeholder="個数">
+      <button class="x" data-brkdel="${i}" title="削除">✕</button>
+    </div>`;
+  }).join("") +
+    `<button class="btn sub" data-brkadd style="margin-top:8px;padding:9px;font-size:14px">＋ 金具を追加</button>` +
+    (isStair(sec) ? `<div class="note">階段専用の金具（BDE-12/13/14/15）もこの区間では選べます。</div>` : "");
+
+  box.querySelectorAll("[data-brkcode]").forEach(btn => {
+    btn.onclick = () => {
+      const i = Number(btn.dataset.brkcode);
+      openPicker({ title:"中間の金具を選ぶ", groups:pickerGroups(products), current:rows[i].code,
+                   onPick: v => { rows[i].code = v; onChange(); } });
+    };
+  });
+  box.querySelectorAll("[data-brkqty]").forEach(inp => {
+    inp.oninput = () => { rows[Number(inp.dataset.brkqty)].qty = inp.value; onChange(); };
+  });
+  box.querySelectorAll("[data-brkdel]").forEach(btn => {
+    btn.onclick = () => { rows.splice(Number(btn.dataset.brkdel), 1); onChange(); };
+  });
+  box.querySelector("[data-brkadd]").onclick = () => { rows.push({ code:"", qty:1 }); onChange(); };
+}
+
+/* 端部ごとに金物を選ぶ行。形状や段数を変えるたびに作り直す */
+function renderEndRows(card, sec, onChange){
+  const box = card.querySelector("[data-endrows]");
+  if(!box) return;
+  const spec = specOf(sec.specCode || settings.defaultSpec);
+  const slots = endSlots(sec, spec).concat(extraEnds(sec));
+  const ends = catalogItems().filter(p => isEndProduct(p.code));
+  const slotName = code => {
+    const p = prices.find(x => x.code === code);
+    return p ? `${p.name}${p.model ? `（${p.model}）` : ""}` : code;
+  };
+  const defaultName = slotName((isStair(sec) && spec.stairEndBracket) ? spec.stairEndBracket : spec.endBracket);
+
+  const endLabel = v => {
+    if(v === END_DEFAULT) return "既定（" + defaultName + "）";
+    if(v === END_CAP) return "カバー（エンドキャップ）";
+    if(v === END_NONE) return "なし（何も付けない）";
+    const p = ends.find(x => x.code === v);
+    return p ? p.name : v;
+  };
+  const rows = slots.map(s => {
+    const cur = endChoice(sec, s.key);
+    const img = imageOf(cur);
+    return `<div class="endrow">
+      <span class="endlabel">${esc(s.label)}</span>
+      <button type="button" class="pick-btn" data-end="${esc(s.key)}">
+        <span class="pick-img">${img ? `<img src="${img}" alt="">` : `<span class="pick-noimg">${esc(cur || "既定")}</span>`}</span>
+        <span class="t">${esc(endLabel(cur))}</span>
+      </button>
+      ${s.index != null ? `<button class="x" data-delend="${s.index}" title="削除">✕</button>` : ""}
+    </div>`;
+  }).join("");
+
+  const count = slots.filter(s => endChoice(sec, s.key) !== END_NONE).length;
+  box.innerHTML = rows +
+    `<div class="endrow"><span class="endlabel"></span>
+      <button class="btn sub" data-addend style="margin:6px 0 0;padding:9px;font-size:14px">＋ 端部を追加</button></div>` +
+    `<div class="note">端は ${count} 点。形状で決まる端に加えて、必要なだけ足せます。</div>`;
+
+  box.querySelectorAll("[data-end]").forEach(btn => {
+    btn.onclick = () => {
+      const key = btn.dataset.end;
+      const basics = { title:"納まり", items:[
+        { value:END_DEFAULT, name:"既定", model:"", price:null },
+        { value:END_CAP,  name:"カバー（エンドキャップ）", model:"", price:null },
+        { value:END_NONE, name:"なし（何も付けない）", model:"", price:null }
+      ]};
+      openPicker({
+        title:"端部の金物を選ぶ",
+        groups:[basics].concat(pickerGroups(ends)),
+        current:endChoice(sec, key),
+        onPick: v => {
+          if(/^e\d+$/.test(key)){
+            sec.extraEnds = sec.extraEnds || [];
+            sec.extraEnds[Number(key.slice(1))] = v;
+          }else{
+            sec.endChoices = sec.endChoices || {};
+            sec.endChoices[key] = v;
+          }
+          onChange();
+        }
+      });
+    };
+  });
+  box.querySelector("[data-addend]").onclick = () => {
+    sec.extraEnds = (sec.extraEnds || []).concat([END_DEFAULT]);
+    onChange();
+  };
+  box.querySelectorAll("[data-delend]").forEach(btn => {
+    btn.onclick = () => {
+      sec.extraEnds.splice(Number(btn.dataset.delend), 1);
+      onChange();
+    };
+  });
+}
+
+/* この区間で実際に使う材料を、品名・品番・数量・金額で出す */
+function sectionParts(sec){
+  let items;
+  try{ items = buildSectionItems(sec); }
+  catch(e){ return ""; }
+  if(!items.length) return "";
+
+  const rows = items.map(i => `<tr>
+      <td>${esc(i.name)}${specText(i)?`<div class="muted" style="font-size:11px">${esc(specText(i))}</div>`:""}</td>
+      <td>${esc(i.model || "")}</td>
+      <td class="num">${i.qty}${esc(i.unit)}</td>
+      <td class="num">${i.materialAmount.toLocaleString("ja-JP")}</td>
+      <td class="num">${i.laborAmount.toLocaleString("ja-JP")}</td>
+    </tr>`).join("");
+  const material = items.reduce((a,i) => a + i.materialAmount, 0);
+  const labor    = items.reduce((a,i) => a + i.laborAmount, 0);
+
+  return `<div class="parts">
+    <div class="brk-title">この区間で使う材料</div>
+    <table>
+      <thead><tr><th>品名</th><th>品番</th><th class="num">数量</th>
+        <th class="num">材料費</th><th class="num">施工費</th></tr></thead>
+      <tbody>${rows}</tbody>
+      <tfoot>
+        <tr><td colspan="3" class="num">計</td>
+          <td class="num">${material.toLocaleString("ja-JP")}</td>
+          <td class="num">${labor.toLocaleString("ja-JP")}</td></tr>
+        <tr><td colspan="4" class="num">この区間の合計</td>
+          <td class="num">${(material + labor).toLocaleString("ja-JP")}</td></tr>
+      </tfoot>
+    </table>
+  </div>`;
+}
+
+function updatePreview(card, sec){
+  const el = card.querySelector("[data-preview]");
+  const spec = specOf(sec.specCode || settings.defaultSpec);
+  try{
+    if(spec.mode === "bath"){
+      const p = priceOf(sec.productCode || spec.products[0]);
+      const plan = bracketPlan(sec, spec);
+      const head = p
+        ? `<div class="note">${esc(p.name)} × ${Number(sec.qty ?? 1)||0}本　${esc(sec.mount || spec.mounts[0].key)}${
+            (p.material||p.labor)?"":"　<span class='warn'>本体の単価が未入力です</span>"}</div>`
+        : "";
+      el.innerHTML = head + railDiagram(plan, spec, sec.shape || "横", false) + sectionParts(sec);
+      return;
+    }
+    const plan = bracketPlan(sec, spec);
+    if(!(plan.totalLength > 0)){ el.innerHTML = ""; return; }
+    const extra = (spec.mode === "outdoor" && sec.mountType !== "壁付け")
+      ? `<div class="note">柱 ${Number(sec.posts)||0}本</div>` : "";
+    el.innerHTML = railDiagram(plan, spec,
+      spec.mode === "outdoor" ? "横" : (sec.shape || "横"), !!sec.flex) + extra + sectionParts(sec);
+  }catch(e){ el.innerHTML = ""; }
+}
+
+function touch(c){ c.updated = Date.now(); save(KEY_CASES, cases); }
+
+/* ---------- 結果 ---------- */
+function renderResult(){
+  const c = currentCase();
+  if(!c){ go({name:"home"}); return; }
+  titleEl.textContent = "見積結果";
+  // 「印刷 / PDFで保存」の既定ファイル名に案件名が入るようにする（/ はファイル名に使えないため置き換える）
+  document.title = (c.name || "手すり工事見積書").trim().replace(/[\/\\:]/g, "－");
+
+  let e;
+  try{ e = buildEstimate(c); }
+  catch(err){ app.innerHTML = `<div class="card"><p class="warn">計算できませんでした: ${esc(err.message)}</p></div>`; return; }
+
+  // 区間ごとにまとめる（表紙の集計と、内訳の見出しに使う）
+  const groups = [];
+  e.items.forEach(i => {
+    let g = groups.find(x => x.name === i.group);
+    if(!g){ g = { name:i.group, items:[], amount:0, labor:0 }; groups.push(g); }
+    g.items.push(i);
+    g.amount += i.amount;
+    g.labor += i.laborAmount;
+  });
+  const label = i => "ＡＢＣＤＥＦＧＨＩＪＫＬＭＮ"[i] || String(i+1);
+
+  // 表紙：区間ごとの合計だけを並べる
+  const coverRows = groups.map((g, i) => `<tr>
+      <td>${esc(label(i))}. ${esc(g.name)}</td>
+      <td>式</td><td class="num">1</td>
+      <td class="num">${g.amount.toLocaleString("ja-JP")}</td>
+      <td></td>
+    </tr>`).join("") +
+    `<tr class="subtotal"><td colspan="3" class="num">【合　計】</td>
+      <td class="num">${e.subtotal.toLocaleString("ja-JP")}</td><td></td></tr>`;
+
+  // 内訳：区間ごとに表を分ける
+  const detailBlocks = groups.map((g, i) => `
+    <div class="card${i ? " page-break" : ""}">
+      <h2>${esc(label(i))}. ${esc(g.name)}</h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>名　称</th><th>規　格</th><th>単位</th><th class="num">数量</th>
+            <th class="num">単価</th><th class="num">金額</th><th>備考</th></tr></thead>
+          <tbody>
+            ${g.items.filter(it => it.materialAmount > 0 || !it.laborAmount).map(it => `<tr>
+              <td>${esc(it.name)}${specText(it) ? `<div class="muted" style="font-size:.85em">${esc(specText(it))}</div>` : ""}</td>
+              <td>${esc(it.model || "")}</td>
+              <td>${esc(it.unit)}</td>
+              <td class="num">${it.qty}</td>
+              <td class="num">${it.materialUnit.toLocaleString("ja-JP")}</td>
+              <td class="num">${it.materialAmount.toLocaleString("ja-JP")}</td>
+              <td class="muted" style="font-size:.85em">${esc(it.note || "")}</td>
+            </tr>`).join("")}
+            ${g.labor ? `<tr>
+              <td>取付費</td><td></td><td>式</td><td class="num">1</td>
+              <td class="num">${g.labor.toLocaleString("ja-JP")}</td>
+              <td class="num">${g.labor.toLocaleString("ja-JP")}</td><td></td>
+            </tr>` : ""}
+            <tr class="subtotal"><td colspan="5" class="num">【合　計】</td>
+              <td class="num">${g.amount.toLocaleString("ja-JP")}</td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>`).join("");
+
+  // 必要な材料リスト（区間をまたいで同じ品目をまとめる）
+  const partsRows = materialList(e.items).map(p => `<tr>
+      <td>${esc(p.name)}<div class="muted" style="font-size:11px">${esc(specText(p))}</div></td>
+      <td>${esc(p.model || "")}</td>
+      <td class="num">${p.qty}</td><td>${esc(p.unit)}</td>
+      <td class="num">${p.materialAmount.toLocaleString("ja-JP")}</td>
+    </tr>`).join("");
+
+  // 単価が入っていない品目があれば知らせる（浴室手すりは初期値0のため）
+  const noPrice = [...new Set(e.items.filter(i => !i.materialUnit && !i.laborUnit).map(i => i.name))];
+  const priceWarn = noPrice.length
+    ? `<div class="card no-print" style="border-color:var(--danger)">
+         <div class="warn">単価が未入力の品目があります</div>
+         <div class="note">${esc(noPrice.join("、"))} — 設定画面で単価を入れると金額に反映されます。</div>
+       </div>` : "";
+
+  const from = [settings.company, settings.companyAddr,
+                [settings.companyTel ? "TEL. " + settings.companyTel : "",
+                 settings.companyFax ? "FAX. " + settings.companyFax : ""].filter(Boolean).join("　"),
+                settings.companyReg ? "登録番号 " + settings.companyReg : ""
+               ].filter(Boolean).join("\n");
+
+  app.innerHTML = `
+    ${priceWarn}
+    <div class="card doc">
+      <div class="title print-only">御 見 積 書</div>
+      <div class="meta">
+        <div class="to">${c.customer ? esc(c.customer) + " 様" : ""}</div>
+        <div class="from">${esc(from)}</div>
+      </div>
+      <div class="total-box">
+        <span class="label">税込御見積金額</span>
+        <span class="value">${yen(e.total)}</span>
+      </div>
+      <table class="facts">
+        <tr><th>工事件名</th><td>${esc(c.name || "")}</td><th>見積日</th><td>${esc(c.date)}</td></tr>
+        <tr><th>工事期間</th><td>${PERIOD}</td><th>有効期限</th><td>${esc(settings.validity || "発行日から1か月")}</td></tr>
+      </table>
+      <table>
+        <thead><tr><th>名　称</th><th>単位</th><th class="num">数量</th><th class="num">金額</th><th>備考</th></tr></thead>
+        <tbody>${coverRows}</tbody>
+      </table>
+      <table class="facts" style="margin-top:4mm">
+        <tr><th>小計（税抜）</th><td class="num">${e.subtotal.toLocaleString("ja-JP")}</td>
+            <th>消費税</th><td class="num">${e.tax.toLocaleString("ja-JP")}</td>
+            <th>合計（税込）</th><td class="num"><b>${e.total.toLocaleString("ja-JP")}</b></td></tr>
+      </table>
+      ${c.note ? `<div class="doc-foot">備考：${esc(c.note)}</div>` : ""}
+    </div>
+
+    <div class="page-break"></div>
+    ${detailBlocks}
+
+    <div class="card no-print">
+      <h2>必要な材料リスト（拾い出し・印刷されません）</h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>品名</th><th>品番</th><th class="num">数量</th><th>単位</th><th class="num">材料費</th></tr></thead>
+          <tbody>${partsRows}</tbody>
+        </table>
+      </div>
+      <div class="note">区間をまたいで同じ品目をまとめた発注用のリストです。</div>
+    </div>
+
+    <div class="card no-print" style="border-style:dashed">
+      <h2>原価と粗利（社内用・印刷されません）</h2>
+      <div class="totals">
+        <div><span>材料費 計（見積）</span><span>${yen(e.materialTotal)}</span></div>
+        <div><span>材料原価 計（イエファン購入価格）</span><span>${yen(e.costTotal)}</span></div>
+        <div style="font-weight:700;border-top:1px solid var(--line);margin-top:4px;padding-top:6px">
+          <span>材料粗利</span><span>${yen(e.materialMargin)}${
+            e.materialTotal ? `　<span class="muted" style="font-weight:400">(${Math.round(e.materialMargin/e.materialTotal*100)}%)</span>` : ""}</span></div>
+      </div>
+      ${e.items.some(i => i.materialUnit > 0 && !i.cost)
+        ? `<div class="note"><span class="warn">原価が未入力の品目があります: ${
+            esc([...new Set(e.items.filter(i => i.materialUnit > 0 && !i.cost).map(i => i.name))].join("、"))}</span></div>`
+        : ""}
+      <div class="note">施工費は含みません（材料のみの比較です）。</div>
+    </div>
+
+    <button class="btn" id="print">印刷 / PDFで保存</button>
+    <button class="btn sub" id="edit">内容を修正する</button>
+    <button class="btn sub" id="dup">この見積を複製する</button>
+  `;
+
+  document.getElementById("print").onclick = () => window.print();
+  document.getElementById("edit").onclick = () => go({name:"edit", id:c.id});
+  document.getElementById("dup").onclick = () => {
+    const copy = JSON.parse(JSON.stringify(c));
+    copy.id = uid(); copy.name = (c.name||"") + " のコピー"; copy.date = today(); copy.updated = Date.now();
+    cases.push(copy); save(KEY_CASES, cases); go({name:"edit", id:copy.id});
+  };
+}
+
+/* ---------- 書き出し・読み込み ---------- */
+function exportData(){
+  const data = { type:"tesuri-data", version:1, exported:new Date().toISOString(),
+                 prices, settings, cases, images };
+  const blob = new Blob([JSON.stringify(data, null, 1)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `手すり見積_${today()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
+
+function importData(file){
+  const reader = new FileReader();
+  reader.onerror = () => alert("ファイルを読めませんでした。");
+  reader.onload = () => {
+    let data;
+    try{ data = JSON.parse(reader.result); }
+    catch(e){ alert("読み込めませんでした。このアプリで書き出したファイルを選んでください。"); return; }
+    if(!data || data.type !== "tesuri-data" || !Array.isArray(data.prices)){
+      alert("このアプリのデータファイルではないようです。");
+      return;
+    }
+
+    // 単価は同じコードを上書きし、無いものは追加する
+    const n = data.prices.length;
+    const drop = Array.isArray(data.removePrices) ? data.removePrices : [];
+    if(!confirm(`単価${n}件と設定を読み込みます。今の単価は上書きされます。よろしいですか？`)) return;
+    const byCode = {};
+    prices.forEach(p => { byCode[p.code] = p; });
+    // 使わなくなった商品は消す（見積の役割として使われているものは残す）
+    const inUse = new Set(SLOT_CHOICES.map(s => s.code));
+    drop.forEach(code => { if(!inUse.has(code)) delete byCode[code]; });
+    data.prices.forEach(p => {
+      if(!p || !p.code) return;
+      byCode[p.code] = Object.assign({}, byCode[p.code] || {
+        code:p.code, name:"", spec:"", unit:"個", material:0, labor:0, maker:"", model:"", list:0
+      }, p);
+    });
+    prices = Object.values(byCode);
+    if(data.settings) settings = Object.assign({}, DEFAULT_SETTINGS, settings, data.settings);
+    if(data.images && typeof data.images === "object"){
+      images = Object.assign({}, images, data.images);
+      save(KEY_IMAGES, images);
+    }
+    save(KEY_PRICES, prices);
+    save(KEY_SETTINGS, settings);
+
+    let added = 0;
+    if(Array.isArray(data.cases) && data.cases.length &&
+       confirm(`見積が${data.cases.length}件入っています。今の見積に追加しますか？`)){
+      const ids = new Set(cases.map(c => c.id));
+      data.cases.forEach(c => {
+        if(!c || !c.id) return;
+        if(ids.has(c.id)) c.id = uid();
+        cases.push(c);
+        added++;
+      });
+      save(KEY_CASES, cases);
+    }
+    const imgN = data.images ? Object.keys(data.images).length : 0;
+    alert(`読み込みました。単価${n}件${drop.length?` ／ 使わない商品${drop.length}件を削除`:""}${imgN?` ／ 画像${imgN}件`:""}${added?` ／ 見積${added}件`:""}`);
+    render();
+  };
+  reader.readAsText(file);
+}
+
+/* ---------- 設定：現場写真の表示サイズの見本 ---------- */
+/* 実際に登録されている写真を出す。無ければ枠だけ並べて大きさが分かるようにする */
+function renderPhotoSizePreview(){
+  const box = app.querySelector("[data-photopreview]");
+  if(!box) return;
+  const ids = cases.flatMap(c => photoIdsOf(c)).slice(0, 4);
+  if(!ids.length){
+    box.innerHTML = [0,1,2].map(() =>
+      `<span class="photo"><span class="ph-load">見本</span></span>`).join("");
+    return;
+  }
+  box.innerHTML = ids.map(() => `<span class="photo"><span class="ph-load">…</span></span>`).join("");
+  const cells = box.querySelectorAll(".photo");
+  ids.forEach((id, i) => {
+    getPhoto(id).then(rec => {
+      if(rec && cells[i]) cells[i].innerHTML = `<img src="${rec.dataUrl}" alt="">`;
+    }).catch(() => {});
+  });
+}
+
+/* ---------- 設定：金具のカテゴリー ---------- */
+function renderCategories(){
+  const box = app.querySelector("[data-cats]");
+  if(!box) return;
+  const all = catalogItems();
+  if(!all.length){
+    box.innerHTML = `<div class="note">価格表を読み込むと、ここでカテゴリーを編集できます。</div>`;
+    return;
+  }
+  const cats = ensureCategories();
+  const nameOf = code => { const p = all.find(x => x.code === code); return p ? p.name : code; };
+
+  box.innerHTML = cats.map((c, i) => `
+    <div class="catbox">
+      <div class="cathead">
+        <input data-catname="${i}" value="${esc(c.name)}" placeholder="カテゴリー名">
+        <button class="x" data-catup="${i}" title="上へ" ${i ? "" : "disabled"}>↑</button>
+        <button class="x" data-catdown="${i}" title="下へ" ${i < cats.length-1 ? "" : "disabled"}>↓</button>
+        <button class="x" data-catdel="${i}" title="削除">✕</button>
+      </div>
+      <div class="chips">
+        ${(c.codes||[]).map(code => `<button class="chip" data-catremove="${i}:${esc(code)}"
+            title="外す">${esc(nameOf(code))} ✕</button>`).join("")
+          || `<span class="note">まだ商品が入っていません</span>`}
+      </div>
+      <button class="btn sub" data-catadd="${i}" style="margin-top:8px;padding:8px;font-size:13px">＋ 商品を追加</button>
+    </div>`).join("") +
+    `<button class="btn sub" data-catnew style="margin-top:10px;padding:9px;font-size:14px">＋ カテゴリーを追加</button>`;
+
+  const commit = () => { save(KEY_SETTINGS, settings); renderCategories(); };
+
+  box.querySelectorAll("[data-catname]").forEach(inp => {
+    inp.oninput = () => { cats[Number(inp.dataset.catname)].name = inp.value; save(KEY_SETTINGS, settings); };
+  });
+  box.querySelectorAll("[data-catup]").forEach(btn => {
+    btn.onclick = () => { const i = Number(btn.dataset.catup); cats.splice(i-1, 0, cats.splice(i,1)[0]); commit(); };
+  });
+  box.querySelectorAll("[data-catdown]").forEach(btn => {
+    btn.onclick = () => { const i = Number(btn.dataset.catdown); cats.splice(i+1, 0, cats.splice(i,1)[0]); commit(); };
+  });
+  box.querySelectorAll("[data-catdel]").forEach(btn => {
+    btn.onclick = () => {
+      const i = Number(btn.dataset.catdel);
+      if(!confirm(`「${cats[i].name}」を削除しますか？（商品は「その他」に移ります）`)) return;
+      cats.splice(i, 1); commit();
+    };
+  });
+  box.querySelectorAll("[data-catremove]").forEach(btn => {
+    btn.onclick = () => {
+      const [i, code] = btn.dataset.catremove.split(":");
+      const c = cats[Number(i)];
+      c.codes = c.codes.filter(x => x !== code);
+      commit();
+    };
+  });
+  box.querySelectorAll("[data-catadd]").forEach(btn => {
+    btn.onclick = () => {
+      const i = Number(btn.dataset.catadd);
+      // 今どのカテゴリーに入っているかを添えて、全商品から選ぶ。選ぶとここへ移動する
+      const where = {};
+      cats.forEach(c => (c.codes || []).forEach(code => { where[code] = c.name; }));
+      const free = all.filter(p => !(cats[i].codes || []).includes(p.code));
+      if(!free.length){ alert("この商品はすべてこのカテゴリーに入っています。"); return; }
+      openPicker({
+        title:`「${cats[i].name}」に入れる商品`,
+        groups:[{ title:"選ぶと、今のカテゴリーから移動します",
+                  items:free.map(p => ({ value:p.code, name:p.name,
+                    model:(p.model || p.code) + (where[p.code] ? `　今: ${where[p.code]}` : "　未分類"),
+                    price:p.material })) }],
+        current:"",
+        onPick: code => {
+          cats.forEach(c => { c.codes = (c.codes || []).filter(x => x !== code); });
+          cats[i].codes = (cats[i].codes || []).concat([code]);
+          commit();
+        }
+      });
+    };
+  });
+  box.querySelector("[data-catnew]").onclick = () => {
+    cats.push({ name:"新しいカテゴリー", codes:[] });
+    commit();
+    const inputs = box.querySelectorAll("[data-catname]");
+    if(inputs.length) inputs[inputs.length-1].select();
+  };
+}
+
+/* ---------- 設定：商品の画像 ---------- */
+const IMAGE_MAX_PX = 260;
+
+function renderImages(){
+  const box = app.querySelector("[data-images]");
+  if(!box) return;
+  const list = catalogItems().filter(p => /ブラケット|受|スタンド|キャップ|ジョイント|ソケット|スペーサー|コーナー/.test(p.name));
+  if(!list.length){
+    box.innerHTML = `<div class="note">価格表を読み込むと、ここに商品が並びます。</div>`;
+    return;
+  }
+  const have = list.filter(p => images[p.code]).length;
+  box.innerHTML =
+    `<div class="note">${have} / ${list.length} 件に画像あり</div>` +
+    list.map(p => {
+      const img = images[p.code];
+      return `<div class="imgrow">
+        <span class="pick-img">${img ? `<img src="${img}" alt="">` : `<span class="pick-noimg">なし</span>`}</span>
+        <span class="t">${esc(p.name)}<small>${esc(p.code)}</small></span>
+        <label class="picker-close" style="cursor:pointer">選ぶ
+          <input type="file" accept="image/*" data-img="${esc(p.code)}" style="display:none"></label>
+        ${img ? `<button class="x" data-imgdel="${esc(p.code)}" title="削除">✕</button>` : ""}
+      </div>`;
+    }).join("");
+
+  box.querySelectorAll("[data-img]").forEach(inp => {
+    inp.onchange = async ev => {
+      const file = ev.target.files && ev.target.files[0];
+      ev.target.value = "";
+      if(!file) return;
+      try{
+        images[inp.dataset.img] = await shrinkImage(file, IMAGE_MAX_PX, 0.7);
+        if(save(KEY_IMAGES, images)) renderImages();
+      }catch(err){ alert(err.message); }
+    };
+  });
+  box.querySelectorAll("[data-imgdel]").forEach(btn => {
+    btn.onclick = () => {
+      delete images[btn.dataset.imgdel];
+      save(KEY_IMAGES, images);
+      renderImages();
+    };
+  });
+}
+
+/* ---------- 設定：お客様（宛先）の登録 ---------- */
+function renderCustomers(){
+  const box = app.querySelector("[data-customers]");
+  if(!box) return;
+  const list = settings.customers || (settings.customers = []);
+  box.innerHTML = list.map((name, i) => `
+    <div class="brkrow">
+      <input data-cust="${i}" value="${esc(name)}" placeholder="株式会社〇〇　〇〇">
+      <button class="x" data-custdel="${i}" title="削除">✕</button>
+    </div>`).join("") +
+    `<button class="btn sub" data-custadd style="margin-top:8px;padding:9px;font-size:14px">＋ お客様を追加</button>`;
+
+  box.querySelectorAll("[data-cust]").forEach(inp => {
+    inp.oninput = () => { list[Number(inp.dataset.cust)] = inp.value; save(KEY_SETTINGS, settings); };
+  });
+  box.querySelectorAll("[data-custdel]").forEach(btn => {
+    btn.onclick = () => { list.splice(Number(btn.dataset.custdel), 1); save(KEY_SETTINGS, settings); renderCustomers(); };
+  });
+  box.querySelector("[data-custadd]").onclick = () => {
+    list.push(""); save(KEY_SETTINGS, settings); renderCustomers();
+    const inputs = box.querySelectorAll("[data-cust]");
+    if(inputs.length) inputs[inputs.length-1].focus();
+  };
+}
+
+/* ---------- 設定：使う金具を選ぶ ---------- */
+function slotChooserHtml(){
+  const catalog = catalogItems();
+  if(!catalog.length){
+    return `<div class="note">価格表がまだ読み込まれていません。<br>
+      下の「データを読み込む」で価格表のJSONを読み込むと、ここで商品を選べるようになります。</div>`;
+  }
+
+  // 分類ごとに商品をまとめる
+  const used = new Set();
+  const groups = CATALOG_GROUPS.map(g => {
+    const items = catalog.filter(p => !used.has(p.code) && g.match(p.name));
+    items.forEach(p => used.add(p.code));
+    return { title: g.title, items };
+  }).filter(g => g.items.length);
+
+  const opt = (p, cur) => `<option value="${esc(p.code)}"${p.code === cur.model ? " selected" : ""}
+    >${esc(p.name)}（${esc(p.code)}）</option>`;
+
+  const rows = SLOT_CHOICES.map(slot => {
+    const cur = prices.find(p => p.code === slot.code);
+    if(!cur) return "";
+
+    // 端の金物は、エンドとして使える商品を先に出す
+    let options;
+    if(slot.end){
+      const ends = catalog.filter(p => isEndProduct(p.code));
+      const rest = catalog.filter(p => !isEndProduct(p.code));
+      options = groupByAttr(ends).map(g =>
+                  `<optgroup label="${esc(g.title)}">${g.items.map(p => opt(p, cur)).join("")}</optgroup>`).join("") +
+                `<optgroup label="その他の商品">${rest.map(p => opt(p, cur)).join("")}</optgroup>`;
+    }else if(slot.bracket){
+      // ブラケット類は性格（入隅・出隅・真壁・出幅調整・スリム…）で分ける
+      const brs  = catalog.filter(p => /ブラケット|受|スタンド/.test(p.name));
+      const rest = catalog.filter(p => !/ブラケット|受|スタンド/.test(p.name));
+      options = groupByAttr(brs).map(g =>
+                  `<optgroup label="${esc(g.title)}">${g.items.map(p => opt(p, cur)).join("")}</optgroup>`).join("") +
+                `<optgroup label="その他の商品">${rest.map(p => opt(p, cur)).join("")}</optgroup>`;
+    }else{
+      options = groups.map(g => `<optgroup label="${esc(g.title)}">${
+        g.items.map(p => opt(p, cur)).join("")}</optgroup>`).join("");
+    }
+
+    const partner = lrPartner(cur.model);
+    const lrRow = slot.end && partner
+      ? `<label style="margin-top:6px;font-weight:400;font-size:13px">
+           <input type="checkbox" data-lrpair ${settings.endPairLR !== false ? "checked" : ""}
+           >左右を1組ずつ使う（相方: ${esc(partner)}）</label>`
+      : "";
+
+    return `<div class="slot">
+      <label>${esc(slot.label)}</label>
+      <select data-slot="${esc(slot.code)}">
+        <option value="">（割り当てなし）</option>${options}
+      </select>
+      <div class="note" data-slotinfo="${esc(slot.code)}">${slotInfoText(cur)}</div>
+      ${lrRow}
+    </div>`;
+  }).join("");
+
+  return rows + `<div class="note">施工単価（取付手間）は上書きされません。上の単価表で設定した値がそのまま使われます。</div>`;
+}
+
+function slotInfoText(p){
+  if(!p.model) return "未割り当て（仮の単価のままです）";
+  return `${p.model} ／ 材料 ${p.material.toLocaleString("ja-JP")}円` +
+         (p.cost ? ` ／ 原価 ${p.cost.toLocaleString("ja-JP")}円` : " ／ 原価なし") +
+         (p.list ? ` ／ 定価 ${p.list.toLocaleString("ja-JP")}円` : "");
+}
+
+/* ---------- 設定 ---------- */
+function renderSettings(){
+  titleEl.textContent = "設定";
+  document.title = "手すり工事 見積";
+  const rows = prices.map((p,i) => `
+    <tr>
+      <td>${esc(p.name)}<div class="muted" style="font-size:11px">${esc(specText(p))}</div></td>
+      <td><input data-p="${i}" data-k="material" type="number" inputmode="numeric" value="${p.material}" style="padding:6px"></td>
+      <td><input data-p="${i}" data-k="labor" type="number" inputmode="numeric" value="${p.labor}" style="padding:6px"></td>
+      <td><input data-p="${i}" data-k="cost" type="number" inputmode="numeric" value="${p.cost || 0}" style="padding:6px"></td>
+    </tr>`).join("");
+
+  const num = (k,label,step) => `<div><label>${label}</label>
+    <input data-s="${k}" type="number" inputmode="decimal" step="${step||1}" value="${settings[k]}"></div>`;
+
+  app.innerHTML = `
+    <div class="card">
+      <h2>単価（材料 / 施工 / 原価）</h2>
+      <div class="note">下の「使う金具を選ぶ」で商品を割り当てると、材料単価と原価はそちらで上書きされます。</div>
+      <div style="overflow-x:auto">
+        <table><thead><tr><th>品名</th><th>材料</th><th>施工</th><th>原価</th></tr></thead><tbody>${rows}</tbody></table>
+      </div>
+      <div class="note">材料＝見積に出す単価、原価＝実行原価（イエファン購入価格）。原価は社内用で、見積書には印刷されません。<br>
+        価格表から取り込んだ品目以外は仮の数字です。</div>
+    </div>
+
+    <div class="card">
+      <h2>使う金具を選ぶ</h2>
+      ${slotChooserHtml()}
+    </div>
+
+    <div class="card">
+      <h2>計算の設定</h2>
+      <div class="row">${num("taxRate","消費税率",0.01)}${num("standardMm","手すり棒の定尺(mm)")}</div>
+      <div class="row">${num("endMarginMm","端部余長(mm)")}</div>
+    </div>
+
+    <div class="card">
+      <h2>金具のカテゴリー</h2>
+      <div class="note">金具を選ぶ画面での並び順と分類です。上にあるものほど先に出ます。</div>
+      <div data-cats></div>
+    </div>
+
+    <div class="card">
+      <h2>現場写真の表示サイズ</h2>
+      <div class="chips shape" data-photosize>
+        ${PHOTO_SIZES.map(s => `<button class="chip${s.key === settings.photoSize ? " on" : ""}"
+          data-psize="${esc(s.key)}">${esc(s.key)}</button>`).join("")}
+      </div>
+      <div class="note">見積の編集画面に並ぶ写真の大きさです。写真を押せば、どの大きさでも全画面で見られます。</div>
+      <div class="photos" data-photopreview style="--pc:${photoCols()};margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <h2>商品の画像</h2>
+      <div class="note">金具を選ぶときに画像で選べるようになります。長辺${IMAGE_MAX_PX}pxに縮小して端末に保存します。
+        画像はこのHTMLには入らず、書き出したJSON側に入ります。</div>
+      <div data-images></div>
+    </div>
+
+    <div class="card">
+      <h2>お客様（宛先）の登録</h2>
+      <div data-customers></div>
+      <div class="note">見積の編集画面で、ここに登録したお客様から選べます。</div>
+    </div>
+
+    <div class="card">
+      <h2>自社情報（見積書に印字）</h2>
+      <label>会社名・屋号</label><input data-s="company" value="${esc(settings.company)}">
+      <label>住所</label><input data-s="companyAddr" value="${esc(settings.companyAddr)}" placeholder="〒720-2415 広島県福山市…">
+      <div class="row">
+        <div><label>電話番号</label><input data-s="companyTel" value="${esc(settings.companyTel)}"></div>
+        <div><label>FAX</label><input data-s="companyFax" value="${esc(settings.companyFax)}"></div>
+      </div>
+      <div class="row">
+        <div><label>登録番号</label><input data-s="companyReg" value="${esc(settings.companyReg)}" placeholder="T1234567890123"></div>
+        <div><label>見積の有効期限</label><input data-s="validity" value="${esc(settings.validity)}"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>データの書き出し・読み込み</h2>
+      <div class="note">単価・設定・見積は端末の中だけに保存されています。機種変更やブラウザのデータ削除で消えるので、
+        単価を入れ終えたら書き出して保管してください。</div>
+      <button class="btn sub" id="export">データを書き出す（バックアップ）</button>
+      <button class="btn sub" id="importbtn">データを読み込む</button>
+      <input type="file" id="importfile" accept=".json,application/json" style="display:none">
+    </div>
+
+    <button class="btn sub" id="reset">単価と設定を初期値に戻す</button>
+  `;
+
+  app.querySelectorAll("[data-p]").forEach(el => {
+    el.onchange = () => {
+      prices[Number(el.dataset.p)][el.dataset.k] = Number(el.value)||0;
+      save(KEY_PRICES, prices);
+    };
+  });
+  app.querySelectorAll("[data-s]").forEach(el => {
+    el.onchange = () => {
+      const k = el.dataset.s;
+      settings[k] = el.type === "number" ? (Number(el.value)||0) : el.value;
+      save(KEY_SETTINGS, settings);
+    };
+  });
+  renderCategories();
+  renderCustomers();
+  renderImages();
+  renderPhotoSizePreview();
+
+  app.querySelectorAll("[data-psize]").forEach(btn => {
+    btn.onclick = () => {
+      settings.photoSize = btn.dataset.psize;
+      save(KEY_SETTINGS, settings);
+      app.querySelectorAll("[data-psize]").forEach(b => b.classList.toggle("on", b === btn));
+      const prev = app.querySelector("[data-photopreview]");
+      if(prev) prev.style.setProperty("--pc", photoCols());
+    };
+  });
+
+  app.querySelectorAll("[data-slot]").forEach(sel => {
+    sel.onchange = () => {
+      const slotCode = sel.dataset.slot;
+      if(sel.value) applySlotProduct(slotCode, sel.value);
+      const cur = prices.find(p => p.code === slotCode);
+      app.querySelector(`[data-slotinfo="${slotCode}"]`).textContent = slotInfoText(cur);
+      // 単価表の表示も更新する
+      const idx = prices.indexOf(cur);
+      const mat = app.querySelector(`[data-p="${idx}"][data-k="material"]`);
+      const cost = app.querySelector(`[data-p="${idx}"][data-k="cost"]`);
+      if(mat) mat.value = cur.material;
+      if(cost) cost.value = cur.cost || 0;
+      renderSettings();   // 左右の選択肢が変わるので描き直す
+      app.querySelector(`[data-slot="${slotCode}"]`).scrollIntoView({block:"center"});
+    };
+  });
+  app.querySelectorAll("[data-lrpair]").forEach(cb => {
+    cb.onchange = () => { settings.endPairLR = cb.checked; save(KEY_SETTINGS, settings); };
+  });
+
+  document.getElementById("export").onclick = exportData;
+  document.getElementById("importbtn").onclick = () => document.getElementById("importfile").click();
+  document.getElementById("importfile").onchange = ev => {
+    const file = ev.target.files && ev.target.files[0];
+    if(file) importData(file);
+    ev.target.value = "";
+  };
+  document.getElementById("reset").onclick = () => {
+    if(!confirm("単価と設定を初期値に戻しますか？（見積データは消えません）")) return;
+    prices = JSON.parse(JSON.stringify(DEFAULT_PRICES));
+    settings = Object.assign({}, DEFAULT_SETTINGS);
+    save(KEY_PRICES, prices); save(KEY_SETTINGS, settings);
+    render();
+  };
+}
+
+render();
+prunePhotos();   // 前回の削除で消し残った写真があれば片づける
+
+/* オフラインで開けるようにする。ファイルを直接開いた場合は何もしない */
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
