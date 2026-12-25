@@ -2034,9 +2034,24 @@ function renderResult(){
 }
 
 /* ---------- 書き出し・読み込み ---------- */
-function exportData(){
-  const data = { type:"tesuri-data", version:1, exported:new Date().toISOString(),
-                 prices, settings, cases, images };
+function sizeText(bytes){
+  if(bytes >= 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + "MB";
+  return Math.max(1, Math.round(bytes / 1024)) + "KB";
+}
+
+/* 端末の中身を丸ごと1ファイルにする。現場写真（IndexedDB）も一緒に入れるので、
+   このファイルを別の端末で読み込めば、そのまま続きができる */
+async function exportData(){
+  const ids = new Set(cases.flatMap(c => photoIdsOf(c)));
+  let photos = [];
+  let photoNg = false;
+  if(ids.size){
+    try{ photos = (await allPhotos()).filter(rec => rec && ids.has(rec.id)); }
+    catch(e){ photos = []; photoNg = true; }
+  }
+
+  const data = { type:"tesuri-data", version:2, exported:new Date().toISOString(),
+                 prices, settings, cases, images, photos };
   const blob = new Blob([JSON.stringify(data, null, 1)], {type:"application/json"});
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -2046,12 +2061,19 @@ function exportData(){
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 3000);
+
+  const parts = [`見積${cases.length}件`, `単価${prices.length}件`];
+  const imgN = Object.keys(images).length;
+  if(imgN) parts.push(`商品画像${imgN}件`);
+  parts.push(photoNg ? "現場写真は取り出せませんでした" : `現場写真${photos.length}枚`);
+  alert(`書き出しました（${parts.join(" ／ ")} ／ ${sizeText(blob.size)}）\n\n`
+      + `このファイルを別の端末へ送り、設定 → データを読み込む で戻せます。`);
 }
 
 function importData(file){
   const reader = new FileReader();
   reader.onerror = () => alert("ファイルを読めませんでした。");
-  reader.onload = () => {
+  reader.onload = async () => {
     let data;
     try{ data = JSON.parse(reader.result); }
     catch(e){ alert("読み込めませんでした。このアプリで書き出したファイルを選んでください。"); return; }
@@ -2096,8 +2118,22 @@ function importData(file){
       });
       save(KEY_CASES, cases);
     }
+
+    /* 現場写真は見積に付いているものなので、見積を取り込んだときだけ戻す */
+    let photoN = 0, photoNg = 0;
+    if(added && Array.isArray(data.photos)){
+      for(const rec of data.photos){
+        if(!rec || !rec.id || !rec.dataUrl) continue;
+        try{
+          await putPhoto({ id:rec.id, dataUrl:rec.dataUrl, added:rec.added || Date.now() });
+          photoN++;
+        }catch(e){ photoNg++; }
+      }
+    }
+
     const imgN = data.images ? Object.keys(data.images).length : 0;
-    alert(`読み込みました。単価${n}件${drop.length?` ／ 使わない商品${drop.length}件を削除`:""}${imgN?` ／ 画像${imgN}件`:""}${added?` ／ 見積${added}件`:""}`);
+    alert(`読み込みました。単価${n}件${drop.length?` ／ 使わない商品${drop.length}件を削除`:""}${imgN?` ／ 画像${imgN}件`:""}${added?` ／ 見積${added}件`:""}${photoN?` ／ 現場写真${photoN}枚`:""}`
+        + (photoNg ? `\n\n現場写真${photoNg}枚は保存できませんでした。端末の空き容量を確認してください。` : ""));
     render();
   };
   reader.readAsText(file);
@@ -2431,8 +2467,9 @@ function renderSettings(){
 
     <div class="card">
       <h2>データの書き出し・読み込み</h2>
-      <div class="note">単価・設定・見積は端末の中だけに保存されています。機種変更やブラウザのデータ削除で消えるので、
-        単価を入れ終えたら書き出して保管してください。</div>
+      <div class="note">単価・設定・見積・商品画像・現場写真は、端末の中だけに保存されています。
+        機種変更やブラウザのデータ削除で消えるので、ときどき書き出して保管してください。<br>
+        <b>書き出したファイル1つに全部入ります。</b>別の端末（スマホなど）へ送って読み込めば、そのまま続きができます。</div>
       <button class="btn sub" id="export">データを書き出す（バックアップ）</button>
       <button class="btn sub" id="importbtn">データを読み込む</button>
       <input type="file" id="importfile" accept=".json,application/json" style="display:none">
@@ -2489,7 +2526,9 @@ function renderSettings(){
     cb.onchange = () => { settings.endPairLR = cb.checked; save(KEY_SETTINGS, settings); };
   });
 
-  document.getElementById("export").onclick = exportData;
+  document.getElementById("export").onclick = () => {
+    exportData().catch(err => alert("書き出せませんでした。" + (err && err.message ? "\n" + err.message : "")));
+  };
   document.getElementById("importbtn").onclick = () => document.getElementById("importfile").click();
   document.getElementById("importfile").onchange = ev => {
     const file = ev.target.files && ev.target.files[0];
