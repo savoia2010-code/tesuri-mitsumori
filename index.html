@@ -33,6 +33,26 @@ main{padding:14px;padding-bottom:calc(env(safe-area-inset-bottom) + 90px);max-wi
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
   padding:14px;margin-bottom:12px}
 .card h2{font-size:15px;margin:0 0 10px;font-weight:600}
+
+/* 折りたためる設定。details を使うので、開け閉めはブラウザ任せ */
+.fold{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  margin-bottom:10px;overflow:hidden}
+.fold>summary{list-style:none;cursor:pointer;padding:14px;font-size:15px;font-weight:600;
+  display:flex;align-items:center;gap:8px;user-select:none}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::before{content:"";width:8px;height:8px;flex:none;
+  border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);
+  transform:rotate(-45deg);margin-left:2px;transition:transform .15s}
+.fold[open]>summary::before{transform:rotate(45deg);margin-top:-4px}
+.fold>summary:active{background:rgba(127,127,127,.08)}
+.fold>summary .sum-note{margin-left:auto;font-size:12px;font-weight:400;color:var(--muted);
+  text-align:right;white-space:nowrap}
+.fold>.fold-body{padding:0 14px 14px}
+
+/* 2階層目。枠は付けず、線で区切るだけにして入れ子が深く見えないようにする */
+.fold .fold2{border:0;border-top:1px solid var(--line);border-radius:0;margin:0;background:none}
+.fold .fold2>summary{padding:11px 2px;font-size:14px;font-weight:500}
+.fold .fold2>.fold-body{padding:0 2px 12px}
 label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 input,select,textarea{width:100%;padding:11px;font-size:16px;font-family:inherit;
   border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
@@ -290,24 +310,40 @@ const SPACER_CODE = "SP-W";
 
 /* 見積で「この役割に使う金具」として拾う品目。
    設定画面で、価格表から読み込んだ商品を割り当てられる */
+/* 役割ごとの商品割り当て。group は設定画面の折りたたみの単位 */
 const SLOT_CHOICES = [
-  {code:"EB-W",   label:"エンドブラケット（端部）", end:true},
-  {code:"EB-WK",  label:"エンドブラケット（階段・自在）", end:true},
-  {code:"BR-W",   label:"中間受け金具（通常）", bracket:true},
-  {code:"BR-WD",  label:"中間受け金具（出幅が変わるもの）", bracket:true},
-  {code:"BR-WK",  label:"階段用 自在ブラケット", bracket:true},
-  {code:"BR-WKC", label:"階段用 コーナー金具（自在）", bracket:true},
-  {code:"BR-WI",  label:"入隅", bracket:true},
-  {code:"BR-WO",  label:"出隅", bracket:true},
-  {code:"BR-WM",  label:"真壁", bracket:true},
-  {code:"SP-W",   label:"スペーサー"},
-  {code:"EC-W",   label:"エンドキャップ（カバー）"},
-  {code:"JT-W",   label:"ジョイント（直）"},
-  {code:"CN-W",   label:"L字ジョイント"},
-  {code:"CN-WK",  label:"自在L字ジョイント"},
-  {code:"TJ-W",   label:"T字ジョイント"},
-  {code:"TJ-WK",  label:"自在T字ジョイント"}
+  {code:"EB-W",   label:"エンドブラケット（端部）", end:true,     group:"端部の金物"},
+  {code:"EB-WK",  label:"エンドブラケット（階段・自在）", end:true, group:"端部の金物"},
+  {code:"EC-W",   label:"エンドキャップ（カバー）",                group:"端部の金物"},
+  {code:"BR-W",   label:"中間受け金具（通常）", bracket:true,      group:"中間受け金具"},
+  {code:"BR-WD",  label:"中間受け金具（出幅が変わるもの）", bracket:true, group:"中間受け金具"},
+  {code:"SP-W",   label:"スペーサー",                              group:"中間受け金具"},
+  {code:"BR-WK",  label:"階段用 自在ブラケット", bracket:true,     group:"階段用"},
+  {code:"BR-WKC", label:"階段用 コーナー金具（自在）", bracket:true, group:"階段用"},
+  {code:"BR-WI",  label:"入隅", bracket:true,                      group:"設置場所で変わるもの"},
+  {code:"BR-WO",  label:"出隅", bracket:true,                      group:"設置場所で変わるもの"},
+  {code:"BR-WM",  label:"真壁", bracket:true,                      group:"設置場所で変わるもの"},
+  {code:"JT-W",   label:"ジョイント（直）",                        group:"つなぎ・曲がり"},
+  {code:"CN-W",   label:"L字ジョイント",                           group:"つなぎ・曲がり"},
+  {code:"CN-WK",  label:"自在L字ジョイント",                       group:"つなぎ・曲がり"},
+  {code:"TJ-W",   label:"T字ジョイント",                           group:"つなぎ・曲がり"},
+  {code:"TJ-WK",  label:"自在T字ジョイント",                       group:"つなぎ・曲がり"},
+  {code:"TE-OUT", label:"屋外 手すり棒",                           group:"屋外手すり"},
+  {code:"PO-OUT", label:"屋外 支柱",                               group:"屋外手すり"},
+  {code:"BR-OUT", label:"屋外 中間ブラケット", bracket:true,       group:"屋外手すり"},
+  {code:"EB-OUT", label:"屋外 エンドブラケット", end:true,         group:"屋外手すり"},
+  {code:"JT-OUT", label:"屋外 ジョイント",                         group:"屋外手すり"},
+  {code:"EC-OUT", label:"屋外 エンドキャップ",                     group:"屋外手すり"}
 ];
+
+/* 「使う金具を選ぶ」の見出しに出す、割り当て済みの数 */
+function slotSummaryText(){
+  const done = SLOT_CHOICES.filter(s => {
+    const p = prices.find(x => x.code === s.code);
+    return p && p.model;
+  }).length;
+  return `${done}/${SLOT_CHOICES.length} 割り当てずみ`;
+}
 
 /* 金物を性格で分類する。上から順に判定して、最初に当たったところに入れる。
    設置場所（入隅・出隅・真壁）→ 出幅調整 → スリム → 首振・自在 → 標準 の順 */
@@ -479,7 +515,14 @@ function endSlots(sec, spec){
   const add = (part, side, label) => slots.push({ key:`${part}:${side}`, part, side, label });
 
   if(spec.mode === "outdoor"){
-    add(0, 0, "始点"); add(0, 1, "終点");
+    const runs = outRuns(sec);
+    let idx = runs.map((r,i) => r.lengthMm > 0 ? i : -1).filter(i => i >= 0);
+    if(!idx.length) idx = [0];          // まだ長さを入れていなくても端部は選べるようにする
+    idx.forEach(i => {
+      const name = runs.length > 1 ? `${i+1}本目 ` : "";
+      add(i, 0, `${name}始点`);
+      add(i, 1, `${name}終点`);
+    });
     return slots;
   }
   if(shape === "階段"){
@@ -545,7 +588,8 @@ const DEFAULT_SETTINGS = {
   taxRate:0.10, endMarginMm:100, standardMm:4000,
   defaultSpec:"W35", endPairLR:true, photoSize:"大",
   company:"", companyAddr:"", companyTel:"", companyFax:"", companyReg:"", validity:"発行日から1か月",
-  customers:[]
+  customers:[],
+  openFolds:[]          // 設定画面で開いたままにしておく項目
 };
 
 /* 現場写真の大きさ。1行に何枚並べるかで決める。
@@ -708,6 +752,26 @@ function stairRuns(sec){
   return list.map(r => ({ lengthMm: Number(r.lengthMm)||0, note:"" }));
 }
 
+const OUT_MOUNTS = ["柱を立てる", "壁付け"];
+const newOutRun = () => ({ lengthMm:"", mountType:OUT_MOUNTS[0], posts:"" });
+
+/* 屋外手すりの本数ぶんの入力。1本ごとに長さ・取付方法・柱の本数を持つ。
+   古いデータ（長さが1つだけ）は、そのまま1本目として読む */
+function outRunList(sec){
+  if(sec.outRuns && sec.outRuns.length) return sec.outRuns;
+  return [{ lengthMm: sec.lengthMm || "",
+            mountType: sec.mountType || OUT_MOUNTS[0],
+            posts: sec.posts || "" }];
+}
+
+function outRuns(sec){
+  return outRunList(sec).map(r => ({
+    lengthMm: Number(r.lengthMm) || 0,
+    mountType: OUT_MOUNTS.includes(r.mountType) ? r.mountType : OUT_MOUNTS[0],
+    posts: Math.max(Number(r.posts) || 0, 0)
+  }));
+}
+
 /* 区間を「手すり1本ぶん」のパートに分解する。
    L字・T字は横手すりと縦手すりの2本、階段は区間の数だけ。
    パートごとに長さとブラケットの本数を持たせ、以降はこれを合計して見積を組む */
@@ -733,7 +797,10 @@ function partsOf(sec, spec){
                  endsAt: [isEnd(at[0]), isEnd(at[1])] });
   };
 
-  if(shape === "階段"){
+  if(spec.mode === "outdoor"){
+    const runs = outRuns(sec);
+    runs.forEach((r,i) => push(i, runs.length > 1 ? `${i+1}本目` : "手すり", r.lengthMm, r.mountType));
+  }else if(shape === "階段"){
     const runs = stairRuns(sec);
     runs.forEach((r,i) => push(i, runs.length > 1 ? `階段 ${i+1}区間目` : "階段", r.lengthMm, r.note));
   }else if(shape === "L字" || shape === "T字"){
@@ -854,12 +921,22 @@ function buildSectionItemsBase(sec){
   /* --- 屋外手すり：柱の本数＋ブラケット数。下地補強は考えない --- */
   if(spec.mode === "outdoor"){
     const bp = bracketPlan(sec, spec);
+    const runs = outRuns(sec).filter(r => r.lengthMm > 0);
     const lengthMm = bp.totalLength;
-    add(spec.rail, toMeters(lengthMm), `L=${Math.round(lengthMm)}mm`);
-    if(sec.mountType !== "壁付け"){
-      add(spec.post, Math.max(Number(sec.posts)||0, 0), "建込共");
-    }
-    const outNote = sec.mountType === "壁付け" ? "壁付け（下地ありの前提）" : "支柱・壁面への取付";
+
+    // 本数が複数なら、どの手すりが何mmでどう取り付けるかを備考に出す
+    const railNote = runs.length > 1
+      ? runs.map((r,i) => `${i+1}本目 L=${Math.round(r.lengthMm)}mm（${r.mountType}）`).join(" ／ ")
+      : `L=${Math.round(lengthMm)}mm`;
+    add(spec.rail, toMeters(lengthMm), railNote);
+
+    // 柱は「柱を立てる」本だけ。壁付けの手すりには立てない
+    const posts = runs.reduce((a,r) => a + (r.mountType === "壁付け" ? 0 : r.posts), 0);
+    add(spec.post, posts, "建込共");
+
+    const kinds = [...new Set(runs.map(r => r.mountType))];
+    const outNote = kinds.length > 1 ? "柱建て・壁付けの混在"
+      : (kinds[0] === "壁付け" ? "壁付け（下地ありの前提）" : "支柱・壁面への取付");
     addEndBrackets(add, bp, "端部");
     Object.entries(bp.breakdown).forEach(([code, q]) => add(code, q, outNote));
     add(spec.joint, totalJoints(bp), `定尺${settings.standardMm}mm`);
@@ -993,7 +1070,7 @@ function newSection(){
            stemLengthMm:"", runs:[{lengthMm:""}],
            bracketMode:"auto", bracketQty:"", endChoices:{}, extraEnds:[], brk:{}, spacer:false, spacerQty:"",
            productCode:"", qty:1, mount:"タイル・コンクリート下地",
-           mountType:"柱を立てる", posts:"", flex:false,
+           mountType:"柱を立てる", posts:"", outRuns:[newOutRun()], flex:false,
            extraLabor:"" };
 }
 
@@ -1241,20 +1318,32 @@ function renderEdit(){
         <div class="note">工法で取付単価が変わります。取付箇所の数がそのまま取付費の数量になります。</div>
       </div>
 
-      <!-- 屋外手すり -->
+      <!-- 屋外手すり。長さ・取付方法・柱の本数を1組として、何本でも足せる -->
       <div data-outdoor>
-        <label>長さ（mm）</label>
-        <input data-f="lengthMmOut" type="number" inputmode="numeric" value="${esc(sec.lengthMm)}" placeholder="例: 3000">
-        <label>取付方法</label>
-        <select data-f="mountType">
-          <option value="柱を立てる">柱を立てる</option>
-          <option value="壁付け">壁に付ける</option>
-        </select>
-        <div data-posts>
-          <label>柱の本数</label>
-          <input data-f="posts" type="number" inputmode="numeric" value="${esc(sec.posts)}" placeholder="例: 3">
-        </div>
-        <div class="note">壁付けの場合は下地ありの前提で計算します（下地補強は計上しません）。</div>
+        ${outRunList(sec).map((r,oi) => `
+          <div class="run" data-outrun="${oi}">
+            <div class="sec-head">
+              <span class="n">${oi+1}本目</span>
+              ${outRunList(sec).length > 1 ? `<button class="x" data-delout="${oi}">✕</button>` : ""}
+            </div>
+            <label>長さ（mm）</label>
+            <input data-out-f="lengthMm" data-oi="${oi}" type="number" inputmode="numeric"
+              value="${esc(r.lengthMm)}" placeholder="例: 3000">
+            <label>取付方法</label>
+            <select data-out-f="mountType" data-oi="${oi}">
+              ${OUT_MOUNTS.map(m => `<option value="${esc(m)}"${
+                (r.mountType||OUT_MOUNTS[0]) === m ? " selected" : ""
+              }>${m === "壁付け" ? "壁に付ける" : esc(m)}</option>`).join("")}
+            </select>
+            <div data-outposts style="display:${(r.mountType||OUT_MOUNTS[0]) === "壁付け" ? "none" : "block"}">
+              <label>柱の本数</label>
+              <input data-out-f="posts" data-oi="${oi}" type="number" inputmode="numeric"
+                value="${esc(r.posts)}" placeholder="例: 3">
+            </div>
+          </div>`).join("")}
+        <button class="btn sub" data-addout style="margin-top:8px;padding:10px;font-size:14px">＋ 手すりを追加（長さや取付方法が変わる場合）</button>
+        <div class="note">壁付けの場合は下地ありの前提で計算します（下地補強は計上しません）。<br>
+          ブラケット・ジョイント・端部の金物は、1本ごとに数えて合計します。</div>
       </div>
 
       <!-- 木製丸棒 -->
@@ -1365,7 +1454,7 @@ function renderEdit(){
     card.querySelector('[data-f="bracketMode"]').value = sec.bracketMode || "auto";
     card.querySelector('[data-f="productCode"]').value = sec.productCode || BATH_SPEC.products[0];
     card.querySelector('[data-f="mount"]').value = sec.mount || BATH_SPEC.mounts[0].key;
-    card.querySelector('[data-f="mountType"]').value = sec.mountType || "柱を立てる";
+    // 屋外の取付方法は本数ごとの行にあり、selected で復元ずみ
     toggleMode(card, sec);
     renderPhotos(card, sec, c);
     renderBrkRows(card, sec, () => refreshSection(card, sec, c));
@@ -1422,6 +1511,37 @@ function renderEdit(){
         touch(c);
       };
     });
+    // 屋外手すりの本数
+    card.querySelectorAll("[data-out-f]").forEach(inp => {
+      const handler = () => {
+        const oi = Number(inp.dataset.oi);
+        if(!sec.outRuns || !sec.outRuns.length) sec.outRuns = outRunList(sec);
+        sec.outRuns[oi][inp.dataset.outF] = inp.value;
+        if(inp.dataset.outF === "mountType"){
+          // 壁付けなら柱の本数は要らない
+          const box = inp.closest("[data-outrun]").querySelector("[data-outposts]");
+          if(box) box.style.display = inp.value === "壁付け" ? "none" : "block";
+        }
+        renderEndRows(card, sec, () => refreshSection(card, sec, c));
+        updatePreview(card, sec);
+        touch(c);
+      };
+      inp.oninput = handler;
+      inp.onchange = handler;
+    });
+    const addOut = card.querySelector("[data-addout]");
+    if(addOut) addOut.onclick = () => {
+      sec.outRuns = outRunList(sec).concat([newOutRun()]);
+      touch(c); render();
+    };
+    card.querySelectorAll("[data-delout]").forEach(btn => {
+      btn.onclick = () => {
+        sec.outRuns = outRunList(sec);
+        sec.outRuns.splice(Number(btn.dataset.delout), 1);
+        touch(c); render();
+      };
+    });
+
     const addRun = card.querySelector("[data-addrun]");
     if(addRun) addRun.onclick = () => {
       sec.runs.push({lengthMm:""});
@@ -1509,7 +1629,7 @@ function toggleMode(card, sec){
   }
 
   if(spec.mode === "outdoor"){
-    show("[data-posts]", sec.mountType !== "壁付け");
+    // 柱の本数の出し分けは、本数ごとの行の中でやっている
   }else{
     const bent = sec.shape === "L字" || sec.shape === "T字";
     show("[data-flat]",  !isStair(sec) && !bent);
@@ -2365,17 +2485,26 @@ function slotChooserHtml(){
            >左右を1組ずつ使う（相方: ${esc(partner)}）</label>`
       : "";
 
-    return `<div class="slot">
+    return { group: slot.group || "その他", assigned: !!cur.model, html: `<div class="slot">
       <label>${esc(slot.label)}</label>
       <select data-slot="${esc(slot.code)}">
         <option value="">（割り当てなし）</option>${options}
       </select>
       <div class="note" data-slotinfo="${esc(slot.code)}">${slotInfoText(cur)}</div>
       ${lrRow}
-    </div>`;
+    </div>` };
+  }).filter(Boolean);
+
+  // 役割をまとまりごとに折りたたむ（2階層目）
+  const order = [];
+  rows.forEach(r => { if(!order.includes(r.group)) order.push(r.group); });
+  const body = order.map(g => {
+    const mine = rows.filter(r => r.group === g);
+    const done = mine.filter(r => r.assigned).length;
+    return fold("slot:" + g, g, mine.map(r => r.html).join(""), `${done}/${mine.length}`, 2);
   }).join("");
 
-  return rows + `<div class="note">施工単価（取付手間）は上書きされません。上の単価表で設定した値がそのまま使われます。</div>`;
+  return body + `<div class="note" style="margin-top:10px">施工単価（取付手間）は上書きされません。上の単価表で設定した値がそのまま使われます。</div>`;
 }
 
 function slotInfoText(p){
@@ -2386,6 +2515,15 @@ function slotInfoText(p){
 }
 
 /* ---------- 設定 ---------- */
+/* 折りたたみの枠。どれを開いていたかは端末に覚えさせる */
+function fold(key, title, body, note, level){
+  const open = (settings.openFolds || []).includes(key);
+  return `<details class="fold${level === 2 ? " fold2" : ""}" data-fold="${esc(key)}"${open ? " open" : ""}>
+    <summary>${esc(title)}${note ? `<span class="sum-note">${esc(note)}</span>` : ""}</summary>
+    <div class="fold-body">${body}</div>
+  </details>`;
+}
+
 function renderSettings(){
   titleEl.textContent = "設定";
   document.title = "手すり工事 見積";
@@ -2401,58 +2539,48 @@ function renderSettings(){
     <input data-s="${k}" type="number" inputmode="decimal" step="${step||1}" value="${settings[k]}"></div>`;
 
   app.innerHTML = `
-    <div class="card">
-      <h2>単価（材料 / 施工 / 原価）</h2>
-      <div class="note">下の「使う金具を選ぶ」で商品を割り当てると、材料単価と原価はそちらで上書きされます。</div>
+    ${fold("prices", "単価（材料 / 施工 / 原価）", `
+      <div class="note">「使う金具を選ぶ」で商品を割り当てると、材料単価と原価はそちらで上書きされます。</div>
       <div style="overflow-x:auto">
         <table><thead><tr><th>品名</th><th>材料</th><th>施工</th><th>原価</th></tr></thead><tbody>${rows}</tbody></table>
       </div>
       <div class="note">材料＝見積に出す単価、原価＝実行原価（イエファン購入価格）。原価は社内用で、見積書には印刷されません。<br>
         価格表から取り込んだ品目以外は仮の数字です。</div>
-    </div>
+    `, `${prices.length}件`)}
 
-    <div class="card">
-      <h2>使う金具を選ぶ</h2>
-      ${slotChooserHtml()}
-    </div>
+    ${fold("slots", "使う金具を選ぶ", slotChooserHtml(), slotSummaryText())}
 
-    <div class="card">
-      <h2>計算の設定</h2>
+    ${fold("calc", "計算の設定", `
       <div class="row">${num("taxRate","消費税率",0.01)}${num("standardMm","手すり棒の定尺(mm)")}</div>
       <div class="row">${num("endMarginMm","端部余長(mm)")}</div>
-    </div>
+    `, `消費税${Math.round((settings.taxRate||0)*100)}%`)}
 
-    <div class="card">
-      <h2>金具のカテゴリー</h2>
+    ${fold("cats", "金具のカテゴリー", `
       <div class="note">金具を選ぶ画面での並び順と分類です。上にあるものほど先に出ます。</div>
       <div data-cats></div>
-    </div>
+    `)}
 
-    <div class="card">
-      <h2>現場写真の表示サイズ</h2>
+    ${fold("photosize", "現場写真の表示サイズ", `
       <div class="chips shape" data-photosize>
         ${PHOTO_SIZES.map(s => `<button class="chip${s.key === settings.photoSize ? " on" : ""}"
           data-psize="${esc(s.key)}">${esc(s.key)}</button>`).join("")}
       </div>
       <div class="note">見積の編集画面に並ぶ写真の大きさです。写真を押せば、どの大きさでも全画面で見られます。</div>
       <div class="photos" data-photopreview style="--pc:${photoCols()};margin-top:10px"></div>
-    </div>
+    `, esc(settings.photoSize || ""))}
 
-    <div class="card">
-      <h2>商品の画像</h2>
+    ${fold("images", "商品の画像", `
       <div class="note">金具を選ぶときに画像で選べるようになります。長辺${IMAGE_MAX_PX}pxに縮小して端末に保存します。
         画像はこのHTMLには入らず、書き出したJSON側に入ります。</div>
       <div data-images></div>
-    </div>
+    `, `${Object.keys(images).length}件`)}
 
-    <div class="card">
-      <h2>お客様（宛先）の登録</h2>
+    ${fold("customers", "お客様（宛先）の登録", `
       <div data-customers></div>
       <div class="note">見積の編集画面で、ここに登録したお客様から選べます。</div>
-    </div>
+    `, `${(settings.customers||[]).length}件`)}
 
-    <div class="card">
-      <h2>自社情報（見積書に印字）</h2>
+    ${fold("company", "自社情報（見積書に印字）", `
       <label>会社名・屋号</label><input data-s="company" value="${esc(settings.company)}">
       <label>住所</label><input data-s="companyAddr" value="${esc(settings.companyAddr)}" placeholder="〒720-2415 広島県福山市…">
       <div class="row">
@@ -2463,20 +2591,30 @@ function renderSettings(){
         <div><label>登録番号</label><input data-s="companyReg" value="${esc(settings.companyReg)}" placeholder="T1234567890123"></div>
         <div><label>見積の有効期限</label><input data-s="validity" value="${esc(settings.validity)}"></div>
       </div>
-    </div>
+    `, settings.company ? "入力ずみ" : "未入力")}
 
-    <div class="card">
-      <h2>データの書き出し・読み込み</h2>
+    ${fold("data", "データの書き出し・読み込み", `
       <div class="note">単価・設定・見積・商品画像・現場写真は、端末の中だけに保存されています。
         機種変更やブラウザのデータ削除で消えるので、ときどき書き出して保管してください。<br>
         <b>書き出したファイル1つに全部入ります。</b>別の端末（スマホなど）へ送って読み込めば、そのまま続きができます。</div>
       <button class="btn sub" id="export">データを書き出す（バックアップ）</button>
       <button class="btn sub" id="importbtn">データを読み込む</button>
       <input type="file" id="importfile" accept=".json,application/json" style="display:none">
-    </div>
+    `)}
 
     <button class="btn sub" id="reset">単価と設定を初期値に戻す</button>
   `;
+
+  /* どこを開いていたか覚えておく */
+  app.querySelectorAll("[data-fold]").forEach(d => {
+    d.addEventListener("toggle", () => {
+      const key = d.dataset.fold;
+      const open = new Set(settings.openFolds || []);
+      d.open ? open.add(key) : open.delete(key);
+      settings.openFolds = [...open];
+      save(KEY_SETTINGS, settings);
+    });
+  });
 
   app.querySelectorAll("[data-p]").forEach(el => {
     el.onchange = () => {
