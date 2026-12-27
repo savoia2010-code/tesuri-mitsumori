@@ -385,6 +385,59 @@ main[data-view=edit],main[data-view=result]{padding-bottom:calc(104px + env(safe
 .outdoor-run .out-flex{font-size:13px;margin-bottom:10px}
 .outdoor-run .chips.shape .chip[data-post-mode]{font-size:13px}
 .outdoor-run [data-outposts]{flex:.72}
+.maker-info,.work-box{margin-top:12px;padding:12px;background:var(--subtle);border-radius:12px}
+.maker-info{font-size:13px;line-height:1.65;overflow-wrap:anywhere}
+.maker-info strong,.maker-price{color:var(--accent);font-weight:700}
+.maker-info strong{font-size:16px}
+.maker-entry{border-top:1px solid var(--line);padding:12px 0;font-size:14px;overflow-wrap:anywhere}
+.maker-entry .note{margin:4px 0 0}
+.maker-entry .row,.maker-totals{display:flex;align-items:end;gap:8px}
+.maker-entry .row>*{text-align:right}
+.maker-entry label,.maker-price small,.work-entry small{font-size:12px;color:var(--muted)}
+.maker-price small,.work-entry small{display:block;font-weight:400}
+.maker-price{align-self:center;font-size:16px}
+.maker-price small{padding-bottom:6px}
+.maker-entry input,.work-entry input,.free-item input{padding:8px 6px;text-align:right}
+.maker-filters{margin-top:12px;display:grid;gap:8px}
+.maker-totals{justify-content:space-between;align-items:center;flex-wrap:wrap;margin:8px 0}
+.maker-totals .note,.maker-totals label{margin:0}
+.maker-totals label{font-size:13px}
+.maker-entry .sku{color:var(--accent);font-weight:600;font-size:13px}
+.bath-heading{display:flex;justify-content:space-between;gap:6px;align-items:center;margin-top:8px;font-size:14px}
+.sample-head{display:flex;gap:10px;align-items:center}
+.sample-head>div{min-width:0;flex:1}
+.sample-button{flex:none;padding:3px;width:68px;height:68px;border:1px solid var(--line);background:white;border-radius:10px}
+.sample-button img{display:block;width:100%;height:100%;object-fit:contain}
+.maker-info .sample-button,.maker-entry .sample-button{width:82px}
+.free-item .sample-button{width:48px;height:48px}
+.sample-view .picker-inner{max-width:460px}
+.sample-view .picker-body{font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+.sample-view img{display:block;width:100%;height:min(44vh,300px);object-fit:contain;background:white;border-radius:10px;margin-bottom:12px}
+.picker-inner>.maker-filter .note{margin:4px 0}
+.maker-filter + .picker-body .pick-img{background:white;flex-basis:60px;height:60px}
+.work-box{padding:10px 12px}
+.run .work-box{background:var(--card)}
+.work-entry,.free-item{display:flex;gap:8px;align-items:center;padding:8px 0;margin:0;font-size:14px}
+.work-entry span,.free-item .free-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.work-entry input{flex:0 0 100px;width:100px}
+.work-entry small,.free-item small{margin-top:3px}
+.work-entry+.work-entry,.free-item+.free-item{border-top:1px solid var(--line)}
+.free-item label{margin:0;flex:0 0 60px;font-size:12px;text-align:center}
+.free-item small{display:block;font-size:12px;line-height:1.5;color:var(--muted)}
+.free-item .free-name{background:none;border:0;text-align:left;color:var(--fg);padding:0;font:inherit}
+.free-item .free-name b{color:var(--accent)}
+.free-item .x{flex:none;margin:0}
+.free-item .sku{white-space:nowrap}
+@media(max-width:420px){
+  .free-item:has(.sample-button){display:grid;grid-template-columns:52px minmax(0,1fr) 40px;gap:6px 10px}
+  .free-item .sample-button{width:52px;height:52px}
+  .free-item .sample-button + .free-name{grid-column:2/-1}
+  .free-item:has(.sample-button) label{grid-column:2;display:flex;align-items:center;gap:6px;justify-content:space-between}
+  .free-item:has(.sample-button) input{width:66px}
+}
+.free-add{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.free-add .chip{padding:8px 4px;font-size:14px}
+.picker-inner>.maker-filter{padding:10px 14px 0}
 .out-caption{margin-top:14px;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 .out-caption strong{font-size:15px;color:var(--fg)}
 .out-caption+.diagram{margin-top:6px}
@@ -401,6 +454,7 @@ main[data-view=edit],main[data-view=result]{padding-bottom:calc(104px + env(safe
 .parts .brk-title span{font-weight:400;color:var(--muted);font-size:12px}
 .parts th{white-space:nowrap}
 .parts td:first-child{min-width:76px}
+.parts .sku{color:var(--muted);font-size:11px;overflow-wrap:anywhere}
 .parts tfoot tr:last-child td{font-size:14px}
 .action-bar{position:fixed;bottom:0;left:0;right:0;z-index:9;background:var(--card);
   border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -4px 16px #10284108}
@@ -574,10 +628,181 @@ main[data-view=edit],main[data-view=result]{padding-bottom:calc(104px + env(safe
 <script>
 "use strict";
 
-/* ============================================================
-   ブラウザ版の仮単価。実際の単価は端末内だけに保存する。
-   設定画面で書き換えると端末に保存される
-   ============================================================ */
+/* 商品情報はオフラインでも使う。定価は手元で試す.command または端末での読込で補う。
+   価格改定日・品番の照合先は docs/06-メーカー商品.md を参照。 */
+const LOCAL_LISTS = {};
+const BATH_COLORS = {NW1:"ホワイト", SY:"スマイルベージュ", SC1:"パステルアイボリー", P7:"アテンションレッド"};
+const MAKER_BOOK = new Map();
+
+// TOTO　分類ごとに [基本品番, 取付心または長さ, 中間支持の位置]。色は見積ごとに選ぶ。
+const BATH_GROUPS = [
+  ["Fシリーズ・I型",65,[
+    ["TS136GY3","300"],["TS136GY4R","400"],["TS136GY5","500"],["TS136GY6R","600"],
+    ["TS136GY7","700"],["TS136GY8R","800"],["TS136GY9","900"],
+    ["TS136GY12","1200","中間支持・後ろ"],["TS136GFY12","1200","中間支持・下側"]
+  ]],
+  ["Fシリーズ・L型",65,[["TS136GLY66","600×600"],["TS136GLY64","600×400"],["TS136GLY86","800×600"]]],
+  ["Fシリーズ・オフセット",80,[["TS136GDY4","400"],["TS136GDY6","600"]]],
+  ["Fシリーズ・オフセット",120,[["TS136GEY4","400"],["TS136GEY6","600"]]],
+  ["Fシリーズ・UB後付け I型",65,[
+    ["TS136GU3","300"],["TS136GU4","400"],["TS136GU5","500"],["TS136GU6","600"],
+    ["TS136GU8","800"],["TS136GFU12","1200","中間支持・下側"]
+  ]],
+  ["Fシリーズ・UB後付け L型",65,[["TS136GLU66","600×600"],["TS136GLU64","600×400"],["TS136GLU86","800×600"]]],
+  ["出幅大・I型",120,[["TS134GMY6","600"],["TS134GMY8","800"]]],
+  ["出幅大・L型",120,[["TS134GLMY7","600×600"],["TS134GLMY8","800×600"]]]
+];
+for(const [group,depth,models] of BATH_GROUPS){
+  for(const [model,length,support] of models){
+    const deep = model.startsWith("TS134");
+    const angle = length.includes("×"), offset = group.includes("オフセット");
+    const ub = group.includes("UB後付け");
+    const kind = offset ? "オフセット" : angle ? "L型" : "I型";
+    const name = (ub ? "UB後付け " : deep ? "出幅大 " : "") + kind + " " + length + "mm";
+    const series = "インテリア・バー" + (deep ? "" : " Fシリーズ");
+    const door = offset ? (depth === 80 ? "折り戸用" : "開き戸用") : "";
+    const spec = [series,"φ32",`前出${depth}mm`,door,support].filter(Boolean).join(" ");
+    MAKER_BOOK.set(model,{model,maker:"TOTO",group,unit:"本",name,spec,ub,depth,length,angle,offset,
+      support,points:angle || support ? 3 : 2, colors:deep ? ["NW1","SC1","SY","P7"] : ["NW1","SY"]});
+  }
+}
+
+// マツ六 フリーRレール　分類・品名・販売単位・施工区分・[品番, 商品コード, 仕様と色]
+const FREE_R_GROUPS = [
+  ["ハンド・スタンド","I型ハンド","本","wall",[["BJ-61WD","040-2861","φ34×600mm ステンカラー色＋木目ダーク"],["BJ-62WN","040-2862","φ34×600mm ステンカラー色＋木目ナチュラル"],["BJ-63PC","040-2863","φ34×600mm ステンカラー色＋チョコレート"],["BJ-119WD","040-2919","φ34×600mm ダークブロンズ＋木目ダーク"],["BJ-120WN","040-2920","φ34×600mm ダークブロンズ＋木目ナチュラル"],["BJ-121PC","040-2921","φ34×600mm ダークブロンズ＋チョコレート"],["BJ-64WD","040-2864","φ34×800mm ステンカラー色＋木目ダーク"],["BJ-65WN","040-2865","φ34×800mm ステンカラー色＋木目ナチュラル"],["BJ-66PC","040-2866","φ34×800mm ステンカラー色＋チョコレート"],["BJ-122WD","040-2922","φ34×800mm ダークブロンズ＋木目ダーク"],["BJ-123WN","040-2923","φ34×800mm ダークブロンズ＋木目ナチュラル"],["BJ-124PC","040-2924","φ34×800mm ダークブロンズ＋チョコレート"]]],
+  ["ハンド・スタンド","I型ロングハンド","本","long",[["BJ-229STWD","040-3135","φ34×2900mm ステンカラー色＋木目ダーク"],["BJ-230STWN","040-3136","φ34×2900mm ステンカラー色＋木目ナチュラル"],["BJ-231STPC","040-3137","φ34×2900mm ステンカラー色＋チョコレート"],["BJ-232DBWD","040-3138","φ34×2900mm ダークブロンズ＋木目ダーク"],["BJ-233DBWN","040-3139","φ34×2900mm ダークブロンズ＋木目ナチュラル"],["BJ-234DBPC","040-3140","φ34×2900mm ダークブロンズ＋チョコレート"]]],
+  ["ハンド・スタンド","F型ハンド","個","hand",[["BJ-185ST","040-2985","ステンカラー色"],["BJ-186DB","040-2986","ダークブロンズ"]]],
+  ["ハンド・スタンド","埋め込み式g型スタンド","本","embed",[["BJ-137STWD","040-2937","ステンカラー色＋木目ダーク"],["BJ-138STWN","040-2938","ステンカラー色＋木目ナチュラル"],["BJ-139STPC","040-2939","ステンカラー色＋チョコレート"],["BJ-140DBWD","040-2940","ダークブロンズ＋木目ダーク"],["BJ-141DBWN","040-2941","ダークブロンズ＋木目ナチュラル"],["BJ-142DBPC","040-2942","ダークブロンズ＋チョコレート"]]],
+  ["ハンド・スタンド","ベースプレート式g型スタンド","本","plate",[["BJ-131STWD","040-2931","ステンカラー色＋木目ダーク"],["BJ-132STWN","040-2932","ステンカラー色＋木目ナチュラル"],["BJ-133STPC","040-2933","ステンカラー色＋チョコレート"],["BJ-134DBWD","040-2934","ダークブロンズ＋木目ダーク"],["BJ-135DBWN","040-2935","ダークブロンズ＋木目ナチュラル"],["BJ-136DBPC","040-2936","ダークブロンズ＋チョコレート"]]],
+  ["手すり棒","手すり棒（曲げ加工用）","本","",[["BJ-14WD","040-2714","φ34×2000mm 木目ダーク"],["BJ-13WD","040-2713","φ34×3000mm 木目ダーク"],["BJ-02WN","040-2702","φ34×2000mm 木目ナチュラル"],["BJ-01WN","040-2701","φ34×3000mm 木目ナチュラル"],["BJ-45PC","040-2745","φ34×2000mm チョコレート"],["BJ-44PC","040-2744","φ34×3000mm チョコレート"]]],
+  ["手すり棒","直棒手すり ディンプル付","本","",[["BJ-224WD","040-3130","φ34×2000mm 木目ダーク"],["BJ-223WD","040-3129","φ34×4000mm 木目ダーク"],["BJ-222WN","040-3128","φ34×2000mm 木目ナチュラル"],["BJ-221WN","040-3127","φ34×4000mm 木目ナチュラル"],["BJ-226PC","040-3132","φ34×2000mm チョコレート"],["BJ-225PC","040-3131","φ34×4000mm チョコレート"]]],
+  ["手すり棒","直棒手すり","本","",[["BJ-22WD","040-2722","φ34×2000mm 木目ダーク"],["BJ-21WD","040-2721","φ34×4000mm 木目ダーク"],["BJ-20WN","040-2720","φ34×2000mm 木目ナチュラル"],["BJ-19WN","040-2719","φ34×4000mm 木目ナチュラル"],["BJ-47PC","040-2747","φ34×2000mm チョコレート"],["BJ-46PC","040-2746","φ34×4000mm チョコレート"]]],
+  ["エンドキャップ","RAアルミエンドキャップ","個","",[["BJ-115ST","040-2915","ステンカラー色"],["BJ-116DB","040-2916","ダークブロンズ"]]],
+  ["エンドキャップ","FAアルミエンドキャップ","個","",[["BJ-201ST","040-3107","ステンカラー色"],["BJ-202DB","040-3108","ダークブロンズ"]]],
+  ["エンドキャップ","RAエンドキャップ","セット","",[["BJ-145WD","040-2945","2個入 木目ダーク"],["BJ-146WN","040-2946","2個入 木目ナチュラル"],["BJ-147PC","040-2947","2個入 チョコレート"]]],
+  ["エンドキャップ","FAエンドキャップ","セット","",[["BJ-148WD","040-2948","2個入 木目ダーク"],["BJ-149WN","040-2949","2個入 木目ナチュラル"],["BJ-150PC","040-2950","2個入 チョコレート"]]],
+  ["ジョイント","アルミジョイント","個","",[["BJ-213ST","040-3119","ステンカラー色"],["BJ-214DB","040-3120","ダークブロンズ"]]],
+  ["ジョイント","ジョイント","個","",[["BJ-151WD","040-2951","木目ダーク"],["BJ-152WN","040-2952","木目ナチュラル"],["BJ-153PC","040-2953","チョコレート"]]],
+  ["ジョイント","Lコーナージョイント","個","",[["BJ-154WD","040-2954","木目ダーク"],["BJ-155WN","040-2955","木目ナチュラル"],["BJ-156PC","040-2956","チョコレート"]]],
+  ["ジョイント","フリージョイント","個","",[["BJ-29ST","040-2829","ステンカラー色"],["BJ-87DB","040-2887","ダークブロンズ"]]],
+  ["ジョイント","L自在ジョイント","個","",[["BJ-237ST","040-3143","ステンカラー色"],["BJ-238DB","040-3144","ダークブロンズ"]]],
+  ["ジョイント","チーズ","個","",[["BJ-215ST","040-3121","ステンカラー色"],["BJ-216DB","040-3122","ダークブロンズ"]]],
+  ["壁付け・ソケット","壁付ブラケット","個","wall",[["BJ-04ST","040-2804","ステンカラー色"],["BJ-80DB","040-2880","ダークブロンズ"]]],
+  ["壁付け・ソケット","E壁付ブラケット","個","wall",[["BJ-57ST","040-2857","ステンカラー色"],["BJ-97DB","040-2897","ダークブロンズ"]]],
+  ["壁付け・ソケット","エンドブラケットN","個","wall",[["BJ-129ST","040-2929","ステンカラー色"],["BJ-130DB","040-2930","ダークブロンズ"]]],
+  ["壁付け・ソケット","EエンドブラケットN","個","wall",[["BJ-60ST","040-2860","ステンカラー色"],["BJ-100DB","040-2900","ダークブロンズ"]]],
+  ["壁付け・ソケット","E壁付エンドブラケット","個","wall",[["BJ-78ST","040-2878","ステンカラー色"],["BJ-104DB","040-2904","ダークブロンズ"]]],
+  ["壁付け・ソケット","オフセットブラケット","セット","wall",[["BJ-235ST","040-3141","上下セット ステンカラー色"],["BJ-236DB","040-3142","上下セット ダークブロンズ"]]],
+  ["壁付け・ソケット","Nエンドソケット","個","wall",[["BJ-59ST","040-2859","ステンカラー色"],["BJ-99DB","040-2899","ダークブロンズ"]]],
+  ["壁付け・ソケット","自在ソケット","個","wall",[["BJ-11ST","040-2811","ステンカラー色"],["BJ-82DB","040-2882","ダークブロンズ"]]],
+  ["壁付け・ソケット","丸棒用自在ソケット","個","wall",[["BJ-169ST","040-2969","ステンカラー色"],["BJ-170DB","040-2970","ダークブロンズ"]]],
+  ["壁付け・ソケット","壁付ブラケット縦型","個","wall",[["BJ-167ST","040-2967","ステンカラー色"],["BJ-168DB","040-2968","ダークブロンズ"]]],
+  ["壁付け・ソケット","自在ブラケット","個","wall",[["BJ-165ST","040-2965","ステンカラー色"],["BJ-166DB","040-2966","ダークブロンズ"]]],
+  ["壁付け・ソケット","直受フレキシブルブラケット","個","wall",[["BJ-40ST","040-2840","ステンカラー色"],["BJ-88DB","040-2888","ダークブロンズ"]]],
+  ["壁付け・ソケット","E直受フレキシブルブラケット","個","wall",[["BJ-58ST","040-2858","ステンカラー色"],["BJ-98DB","040-2898","ダークブロンズ"]]],
+  ["支柱・埋め込み","埋め込み式支柱","本","embed",[["BJ-03ST","040-2803","ステンカラー色"],["BJ-79DB","040-2879","ダークブロンズ"]]],
+  ["支柱・埋め込み","E埋め込み式支柱","本","embed",[["BJ-41ST","040-2841","H900mm ステンカラー色"],["BJ-89DB","040-2889","H900mm ダークブロンズ"],["BJ-157ST","040-2957","H1200mm ロングタイプ ステンカラー色"],["BJ-158DB","040-2958","H1200mm ロングタイプ ダークブロンズ"]]],
+  ["支柱・埋め込み","埋め込み式S支柱","本","embed",[["BJ-217ST","040-3123","ステンカラー色"],["BJ-218DB","040-3124","ダークブロンズ"]]],
+  ["支柱・埋め込み","埋め込み式エンド支柱","本","embed",[["BJ-54ST","040-2854","ステンカラー色"],["BJ-94DB","040-2894","ダークブロンズ"]]],
+  ["支柱・埋め込み","E埋め込み式エンド支柱","本","embed",[["BJ-42ST","040-2842","H900mm ステンカラー色"],["BJ-90DB","040-2890","H900mm ダークブロンズ"],["BJ-159ST","040-2959","H1200mm ロングタイプ ステンカラー色"],["BJ-160DB","040-2960","H1200mm ロングタイプ ダークブロンズ"]]],
+  ["支柱・埋め込み","埋め込み式Sエンド支柱","本","embed",[["BJ-209ST","040-3115","ステンカラー色"],["BJ-210DB","040-3116","ダークブロンズ"]]],
+  ["支柱・埋め込み","埋め込み式コーナー支柱","本","embed",[["BJ-27ST","040-2827","ステンカラー色"],["BJ-85DB","040-2885","ダークブロンズ"]]],
+  ["支柱・埋め込み","E埋め込み式コーナー支柱","本","embed",[["BJ-77ST","040-2877","H900mm ステンカラー色"],["BJ-103DB","040-2903","H900mm ダークブロンズ"],["BJ-205ST","040-3111","H1200mm ロングタイプ ステンカラー色"],["BJ-206DB","040-3112","H1200mm ロングタイプ ダークブロンズ"]]],
+  ["支柱・ベースプレート","ベースプレート式支柱","本","plate",[["BJ-10ST","040-2810","ステンカラー色"],["BJ-81DB","040-2881","ダークブロンズ"]]],
+  ["支柱・ベースプレート","Eベースプレート式支柱","本","plate",[["BJ-52ST","040-2852","H900mm ステンカラー色"],["BJ-92DB","040-2892","H900mm ダークブロンズ"],["BJ-161ST","040-2961","H1200mm ロングタイプ ステンカラー色"],["BJ-162DB","040-2962","H1200mm ロングタイプ ダークブロンズ"]]],
+  ["支柱・ベースプレート","ベースプレート式S支柱","本","plate",[["BJ-219ST","040-3125","ステンカラー色"],["BJ-220DB","040-3126","ダークブロンズ"]]],
+  ["支柱・ベースプレート","ベースプレート式エンド支柱","本","plate",[["BJ-53ST","040-2853","ステンカラー色"],["BJ-93DB","040-2893","ダークブロンズ"]]],
+  ["支柱・ベースプレート","Eベースプレート式エンド支柱","本","plate",[["BJ-163ST","040-2963","H1200mm ロングタイプ ステンカラー色"],["BJ-164DB","040-2964","H1200mm ロングタイプ ダークブロンズ"]]],
+  ["支柱・ベースプレート","ベースプレート式Sエンド支柱","本","plate",[["BJ-211ST","040-3117","ステンカラー色"],["BJ-212DB","040-3118","ダークブロンズ"]]],
+  ["支柱・ベースプレート","ベースプレート式コーナー支柱","本","plate",[["BJ-28ST","040-2828","ステンカラー色"],["BJ-86DB","040-2886","ダークブロンズ"]]],
+  ["支柱・ベースプレート","Eベースプレート式コーナー支柱","本","plate",[["BJ-207ST","040-3113","H1200mm ロングタイプ ステンカラー色"],["BJ-208DB","040-3114","H1200mm ロングタイプ ダークブロンズ"]]],
+  ["支柱・勾配対応","勾配対応式支柱30°","本","slope",[["BJ-187ST","040-2987","専用カバー付 ステンカラー色"],["BJ-188DB","040-2988","専用カバー付 ダークブロンズ"]]],
+  ["支柱・勾配対応","勾配対応式エンド支柱30°","本","slope",[["BJ-189ST","040-2989","専用カバー付 ステンカラー色"],["BJ-190DB","040-2990","専用カバー付 ダークブロンズ"]]],
+  ["支柱・勾配対応","勾配対応式コーナー支柱30°","本","slope",[["BJ-191ST","040-2991","専用カバー付 ステンカラー色"],["BJ-192DB","040-2992","専用カバー付 ダークブロンズ"]]],
+  ["支柱用金具","支柱用側面ブラケット","個","holder",[["BJ-25ST","040-2825","ステンカラー色"]]],
+  ["支柱用金具","支柱用側面ブラケットN","個","holder",[["BJ-127ST","040-2927","出幅55mm ステンカラー色"],["BJ-128DB","040-2928","出幅55mm ダークブロンズ"]]],
+  ["化粧カバー","埋め込み式支柱用化粧カバー","個","",[["BJ-08","040-2808","2B仕上"],["BJ-113DB","040-2913","ダークブロンズ"]]],
+  ["化粧カバー","埋め込み式支柱用化粧カバー後付け","個","",[["BJ-125ST","040-2925","ステンカラー色"],["BJ-126DB","040-2926","ダークブロンズ"]]],
+  ["化粧カバー","ベースプレート式支柱用化粧カバー","個","",[["BJ-12","040-2812","2B仕上"],["BJ-114DB","040-2914","ダークブロンズ"]]],
+  ["化粧カバー","ベースプレート式支柱用化粧カバーN","個","",[["BJ-203","040-3109","2B仕上"],["BJ-204DB","040-3110","ダークブロンズ"]]],
+  ["化粧カバー","ベースプレート式支柱用化粧カバー後付け","個","",[["BJ-143ST","040-2943","ステンカラー色"],["BJ-144DB","040-2944","ダークブロンズ"]]],
+  ["遮断機式","遮断機式軸側壁付ブラケット","個","wall",[["BJ-73ST","040-2873","ステンカラー色"],["BJ-111DB","040-2911","ダークブロンズ"]]],
+  ["遮断機式","遮断機式受側壁付ブラケット","個","wall",[["BJ-74ST","040-2874","角度調整付 ステンカラー色"],["BJ-112DB","040-2912","角度調整付 ダークブロンズ"]]],
+  ["遮断機式","遮断機式受側ブラケット面付","個","wall",[["BJ-70ST","040-2870","角度調整付 ステンカラー色"],["BJ-108DB","040-2908","角度調整付 ダークブロンズ"]]],
+  ["遮断機式","遮断機式軸側埋め込み式支柱","本","embed",[["BJ-68ST","040-2868","ステンカラー色"],["BJ-106DB","040-2906","ダークブロンズ"]]],
+  ["遮断機式","遮断機式受側埋め込み式支柱","本","embed",[["BJ-71ST","040-2871","角度調整付 ステンカラー色"],["BJ-109DB","040-2909","角度調整付 ダークブロンズ"]]],
+  ["遮断機式","遮断機式軸側ベースプレート式支柱","本","plate",[["BJ-69ST","040-2869","ステンカラー色"],["BJ-107DB","040-2907","ダークブロンズ"]]],
+  ["遮断機式","遮断機式受側ベースプレート式支柱","本","plate",[["BJ-72ST","040-2872","角度調整付 ステンカラー色"],["BJ-110DB","040-2910","角度調整付 ダークブロンズ"]]],
+  ["遮断機式","遮断機式ジョイント","セット","",[["BJ-32ST","040-2832","ステンカラー色"],["BJ-105DB","040-2905","ダークブロンズ"]]],
+  ["遮断機式","遮断機式用自在ジョイント","個","",[["BJ-117ST","040-2917","ステンカラー色"],["BJ-118DB","040-2918","ダークブロンズ"]]],
+  ["フロント・支柱付金具","フロント用埋め込み式支柱","本","embed",[["BJ-179ST","040-2979","ステンカラー色"],["BJ-180DB","040-2980","ダークブロンズ"]]],
+  ["フロント・支柱付金具","フロント用ベースプレート式支柱","本","plate",[["BJ-181ST","040-2981","ステンカラー色"],["BJ-182DB","040-2982","ダークブロンズ"]]],
+  ["フロント・支柱付金具","支柱付ブラケット","個","holder",[["BJ-43ST","040-2843","ステンカラー色"],["BJ-91DB","040-2891","ダークブロンズ"],["BJ-183ST","040-2983","フロント専用 ステンカラー色"],["BJ-184DB","040-2984","フロント専用 ダークブロンズ"]]],
+  ["フロント・支柱付金具","支柱付エンドブラケット","個","holder",[["BJ-76ST","040-2876","ステンカラー色"],["BJ-102DB","040-2902","ダークブロンズ"],["BJ-227ST","040-3133","フロント専用 ステンカラー色"],["BJ-228DB","040-3134","フロント専用 ダークブロンズ"]]],
+  ["フロント・支柱付金具","支柱付コーナーブラケット","個","holder",[["BJ-75ST","040-2875","ステンカラー色"],["BJ-101DB","040-2901","ダークブロンズ"]]],
+  ["ビーム","アルミ直ビーム","本","",[["BJ-173ST","040-2973","φ28×3000mm ステンカラー色"],["BJ-174DB","040-2974","φ28×3000mm ダークブロンズ"]]],
+  ["ビーム","ビーム用ジョイント","個","",[["BJ-175ST","040-2975","ステンカラー色"],["BJ-176DB","040-2976","ダークブロンズ"]]],
+  ["ビーム","ビーム用フリージョイント","個","",[["BJ-199ST","040-3105","ステンカラー色"],["BJ-200DB","040-3106","ダークブロンズ"]]],
+  ["ビーム","ビーム用エンドキャップ","セット","",[["BJ-177ST","040-2977","2個入 ステンカラー色"],["BJ-178DB","040-2978","2個入 ダークブロンズ"]]],
+  ["ビーム","ビーム固定金具","個","",[["BJ-171ST","040-2971","ステンカラー色"],["BJ-172DB","040-2972","ダークブロンズ"]]],
+  ["施工用品","手すり用ベンダー","本","",[["BJ-67W","040-2867","棒付 ホワイト"]]],
+  ["施工用品","スプリングベンダー","本","",[["BJ-09","040-2809",""]]],
+  ["施工用品","錆び止めローバル","個","",[["BJ-33","040-2833",""]]],
+  ["補修部品","中間ホルダー","セット","",[["BJM-01ST","040-7101","ステンカラー色"],["BJM-02DB","040-7102","ダークブロンズ"],["BJM-40ST","040-7140","片側2穴タイプ ステンカラー色"],["BJM-41DB","040-7141","片側2穴タイプ ダークブロンズ"]]],
+  ["補修部品","エンド頭部","セット","",[["BJM-03ST","040-7103","ステンカラー色"],["BJM-04DB","040-7104","ダークブロンズ"]]],
+  ["補修部品","伸縮式上部支柱","本","",[["BJM-05ST","040-7105","ステンカラー色"],["BJM-06DB","040-7106","ダークブロンズ"]]],
+  ["補修部品","ホルダー組立用ねじセット","セット","",[["BJM-28ST","040-7128","ステンカラー色"],["BJM-29DB","040-7129","ダークブロンズ"]]],
+  ["補修部品","コーナー伸縮式上部支柱","セット","",[["BJM-07ST","040-7107","ステンカラー色"],["BJM-08DB","040-7108","ダークブロンズ"]]],
+  ["補修部品","ベースプレート","セット","",[["BJM-09ST","040-7109","ステンカラー色"],["BJM-10DB","040-7110","ダークブロンズ"]]],
+  ["補修部品","ベースプレート組立用ねじセット","セット","",[["BJM-30ST","040-7130","ステンカラー色"],["BJM-31DB","040-7131","ダークブロンズ"]]],
+  ["補修部品","ベースプレート式支柱用アンカーセット","セット","",[["BJM-55ST","040-7157","ステンカラー色"],["BJM-56DB","040-7158","ダークブロンズ"]]],
+  ["補修部品","上部支柱止ねじ","セット","",[["BJM-11ST","040-7111","10本入 ステンカラー色"],["BJM-12DB","040-7112","10本入 ダークブロンズ"]]],
+  ["補修部品","キャップ大","セット","",[["BJM-15ST","040-7115","3個入 ステンカラー色"],["BJM-16DB","040-7116","3個入 ダークブロンズ"]]],
+  ["補修部品","キャップ小","セット","",[["BJM-17ST","040-7117","10個入 ステンカラー色"],["BJM-18DB","040-7118","10個入 ダークブロンズ"]]],
+  ["補修部品","タッチアップ塗料","本","",[["BJM-32ST","040-7132","300ml ステンカラー色"],["BJM-33DB","040-7133","300ml ダークブロンズ"]]],
+  ["補修部品","ねじ隠しキャップ","セット","",[["BJM-36ST","040-7136","3個入 ステンカラー色"],["BJM-37DB","040-7137","3個入 ダークブロンズ"],["BJM-38ST","040-7138","4個入 ステンカラー色"],["BJM-39DB","040-7139","4個入 ダークブロンズ"]]],
+  ["補修部品","FAエンドキャップ","個","",[["BJM-52WD","040-7154","1個入 木目ダーク"],["BJM-53WN","040-7155","1個入 木目ナチュラル"],["BJM-54PC","040-7156","1個入 チョコレート"]]],
+  ["補修部品","RAエンドキャップ 右用","個","",[["BJM-46WD","040-7148","1個入 木目ダーク"],["BJM-47WN","040-7149","1個入 木目ナチュラル"],["BJM-48PC","040-7150","1個入 チョコレート"]]],
+  ["補修部品","RAエンドキャップ 左用","個","",[["BJM-49WD","040-7151","1個入 木目ダーク"],["BJM-50WN","040-7152","1個入 木目ナチュラル"],["BJM-51PC","040-7153","1個入 チョコレート"]]],
+  ["補修部品","十字皿ドリルねじ","セット","",[["BJM-57ST","040-7159","4×25mm 10本入 ステンカラー色"],["BJM-58DB","040-7160","4×25mm 10本入 ダークブロンズ"],["BJM-34ST","040-7134","4×19mm 10本入 ステンカラー色"],["BJM-35DB","040-7135","4×19mm 10本入 ダークブロンズ"]]],
+  ["補修部品","ピアスウストねじ","セット","",[["BJM-42DB","040-7142","4×30mm 木目ダーク・チョコレート用 10本入 ダークブロンズ"],["BJM-43WN","040-7143","4×30mm 木目ナチュラル用 10本入 キャメルイエロー"],["BJM-44DB","040-7145","4×19mm 木目ダーク・チョコレート用 10本入 ダークブロンズ"],["BJM-45WN","040-7146","4×19mm 木目ナチュラル用 10本入 キャメルイエロー"]]],
+  ["補修部品","遮断機式用軸側支柱頭部","個","",[["BJM-61ST","040-7163","ステンカラー色"],["BJM-62DB","040-7164","ダークブロンズ"]]],
+  ["補修部品","遮断機式用受側支柱頭部","個","",[["BJM-63ST","040-7165","ステンカラー色"],["BJM-64DB","040-7166","ダークブロンズ"]]],
+  ["補修部品","遮断機式用ラッチソケット","個","",[["BJM-59ST","040-7161","ステンカラー色"],["BJM-60DB","040-7162","ダークブロンズ"]]],
+];
+for(const [group,name,unit,work,models] of FREE_R_GROUPS){
+  for(const [model,ref,spec] of models){
+    const stock = group === "手すり棒" ? Number(spec.match(/×(\d+)mm/)[1]) : 0;
+    const count = spec.includes("上下セット") || name === "I型ハンド" || name === "I型ロングハンド" ? 2 : 1;
+    const vertical = name === "オフセットブラケット" || name === "I型ロングハンド";
+    const hint = vertical ? "横使い不可" : name === "アルミ直ビーム" ? "手すり棒には使用不可" :
+      name.includes("g型スタンド") ? "後付け化粧カバー付き" : "";
+    MAKER_BOOK.set(model,{model,maker:"マツ六",group,unit,name,spec,ref,stock,work,count,hint,vertical});
+  }
+}
+
+// 仕入価格・施工単価は定価に連動させない。従来の単価表の同名品とは別に管理する。
+function makerPrice(model,color){
+  const item = MAKER_BOOK.get(model);
+  if(!item) return null;
+  const list = settings.makerLists?.[model] ?? LOCAL_LISTS[model] ?? 0;
+  const tint = item.colors?.includes(color) ? color : "";
+  const number = model + (tint ? "#"+tint : "");
+  const family = item.maker === "TOTO" ? "TOTO" : item.group === "補修部品" ? "フリーRレール 補修" : "フリーRレール";
+  return {maker:item.maker,model:number,code:"品番-"+number,name:item.name,
+    spec:[family,item.spec,BATH_COLORS[tint]].filter(Boolean).join(" "),unit:item.unit,
+    list,material:Math.round(list*4/5),labor:0,cost:settings.makerCosts?.[model]};
+}
+
+const WORK = {
+  tile:["浴室・タイル／コンクリート","個"], board:["浴室・木下地","個"],
+  other:["浴室・その他の下地","個"], ub:["浴室・ユニットバス","個"],
+  embed:["支柱・埋め込み","本"], plate:["支柱・ベースプレート","本"], slope:["支柱・勾配対応","本"],
+  wall:["壁付けブラケット","個"], holder:["支柱用ブラケット","個"],
+  long:["ロングハンド・床と天井","個"], hand:["F型ハンド","個"]
+};
+
+/* 従来の単価表。実際の単価は端末内だけに保存する。 */
 const DEFAULT_PRICES = [
   // --- 木製丸棒 φ35 ---
   {code:"TE-W35",name:"木製手すり棒",spec:"φ35 ディンプル加工",unit:"m",material:2000,labor:1000,maker:"",model:"",list:0},
@@ -639,7 +864,7 @@ const RAIL_SPECS = [
    endBracket:"EB-W", stairEndBracket:"EB-WK",
    ell:"CN-W", ellFlex:"CN-WK", tee:"TJ-W", teeFlex:"TJ-WK"},
 
-  {code:"BATH", name:"浴室手すり（TOTO インテリア・バー Fシリーズ）", mode:"bath", shapes:["横","縦","L字","T字"],
+  {code:"BATH", name:"浴室手すり（TOTO インテリア・バー）", mode:"bath", shapes:["横","縦","L字","T字"],
    products:["TT-F-I600","TT-F-I800","TT-F-I1200","TT-F-L","TT-F-NG"],
    mounts:[{key:"タイル・コンクリート下地", code:"BM-TILE"}, {key:"ユニットバス", code:"BM-UB"}]},
 
@@ -942,6 +1167,7 @@ function endChoice(sec, key){
 
 // 製品ごとの標準的な取付点数（＝ブラケット数の初期値）
 const BATH_BRACKETS = {"TT-F-I600":2, "TT-F-I800":2, "TT-F-I1200":3, "TT-F-L":3, "TT-F-NG":2};
+for(const item of MAKER_BOOK.values()) if(item.points) BATH_BRACKETS[item.model] = item.points;
 const BATH_SPEC = RAIL_SPECS.find(s => s.mode === "bath");
 const OUT_SPEC = RAIL_SPECS.find(s => s.mode === "outdoor");
 const POST_MODES = [["included","柱に付属"],["separate","別売"],["legacy","端部＋中間"]];
@@ -972,6 +1198,7 @@ function photoCols(){
    保存（端末内 localStorage。サーバーには何も送らない）
    ============================================================ */
 const KEY_IMAGES = "tesuri.images.v1";   // 商品画像（品番 → データURI）
+const KEY_SAMPLES = "tesuri.samples.v1"; // メーカー見本は手元の画像や現場写真と別に保管
 const KEY_CASES = "tesuri.cases.v1";
 const KEY_PRICES = "tesuri.prices.v1";
 const KEY_SETTINGS = "tesuri.settings.v1";
@@ -991,9 +1218,18 @@ function validPrice(p){
   return record(p) && identifier(p.code) && textFields(p,["name","unit","spec","model","maker"]) &&
     ["material","labor","cost","list"].every(k => p[k] === undefined || (Number.isFinite(p[k]) && p[k] >= 0 && p[k] <= Number.MAX_SAFE_INTEGER));
 }
+const unitYen = n => Number.isSafeInteger(n) && n >= 0;
+function validRates(map,known){
+  return map === undefined || (record(map) && Object.entries(map).every(([code,n])=>known(code) && unitYen(n)));
+}
+function validWork(s){
+  return textFields(s,["workBase"]) && validRates(s.unitFees,code=>Object.hasOwn(WORK,code));
+}
 function validSettings(s){
   const strings = list => Array.isArray(list) && list.every(x => typeof x === "string");
   return record(s) && textFields(s,["company","companyAddr","companyTel","companyFax","companyReg","validity","photoSize","defaultSpec"]) &&
+    validRates(s.makerLists,code=>MAKER_BOOK.has(code)) && validRates(s.makerCosts,code=>MAKER_BOOK.has(code)) &&
+    validRates(s.unitFees,code=>Object.hasOwn(WORK,code)) &&
     (s.customers === undefined || strings(s.customers)) && (s.openFolds === undefined || strings(s.openFolds)) &&
     (s.categories === undefined || (Array.isArray(s.categories) && s.categories.every(c => record(c) && textFields(c,["name"]) && strings(c.codes)))) &&
     (s.taxRate === undefined || (Number.isFinite(s.taxRate) && s.taxRate >= 0 && s.taxRate <= 1)) &&
@@ -1002,6 +1238,26 @@ function validSettings(s){
 }
 function validImages(value){
   return record(value) && Object.entries(value).every(([code,data]) => identifier(code) && imageData(data));
+}
+// 複数の色・寸法で共通の代表写真は、保存領域を圧迫しないよう1枚だけ持つ。
+function validSamples(list){
+  const seen = new Set();
+  if(!Array.isArray(list)) return false;
+  for(const p of list){
+    if(!record(p) || !Array.isArray(p.models) || !p.models.length || !imageData(p.dataUrl) ||
+       !textFields(p,["caption"]) || Object.keys(p).some(k=>!["models","dataUrl","caption"].includes(k))) return false;
+    for(const model of p.models){
+      if(seen.has(model) || !MAKER_BOOK.has(model)) return false;
+      seen.add(model);
+    }
+  }
+  return true;
+}
+function mergeSamples(existing,incoming){
+  if(!incoming?.length) return existing;
+  const replaced = new Set(incoming.flatMap(p=>p.models));
+  return existing.map(p=>({...p,models:p.models.filter(m=>!replaced.has(m))}))
+    .filter(p=>p.models.length).concat(incoming);
 }
 function numberEntry(x){
   return x == null || ((typeof x === "string" || typeof x === "number") && Number.isFinite(Number(x)));
@@ -1017,12 +1273,18 @@ function validFittings(s){
 function validSection(s){
   const run = r => record(r) && textFields(r,["mountType"]) &&
     ["lengthMm","posts","steps","riser","tread"].every(k=>numberEntry(r[k]));
-  const outdoor = r => run(r) && (r.shape == null || OUT_SPEC.shapes.includes(r.shape)) &&
+  const outdoor = r => run(r) && validWork(r) &&
+    (r.freeLines === undefined || (Array.isArray(r.freeLines) && r.freeLines.every(p=>
+      record(p) && MAKER_BOOK.get(p.model)?.maker === "マツ六" && numberEntry(p.qty)))) &&
+    (r.shape == null || OUT_SPEC.shapes.includes(r.shape)) &&
     (r.postMode == null || POST_MODES.some(([key])=>key===r.postMode)) &&
     (r.flex == null || typeof r.flex === "boolean") &&
     ["postProduct","wallProduct"].every(k=>r[k] == null || r[k] === "" || identifier(r[k])) &&
     numberEntry(r.stemLengthMm) && numberEntry(r.wallQty);
-  return run(s) && validFittings(s) && textFields(s,["place","specCode","base","productCode","mount","placeAutoFrom"]) &&
+  return run(s) && validFittings(s) && validWork(s) && (s.freeR === undefined || typeof s.freeR === "boolean") &&
+    (s.bathBase === undefined || ["tile","board","other"].includes(s.bathBase)) &&
+    textFields(s,["place","specCode","base","productCode","mount","placeAutoFrom","bathColor"]) &&
+    (!MAKER_BOOK.has(s.productCode) || MAKER_BOOK.get(s.productCode).maker === "TOTO") &&
     ["stemLengthMm","bracketQty","qty","corners","extraLabor"].every(k=>numberEntry(s[k])) &&
     (s.runs == null || (Array.isArray(s.runs) && s.runs.every(run))) &&
     (s.outRuns == null || (Array.isArray(s.outRuns) && s.outRuns.every(outdoor))) &&
@@ -1062,7 +1324,7 @@ function mergePrices(current, incoming, drop=[]){
 
 /* 読めなかった内容や、別のタブで更新された内容を初期値で上書きしない。 */
 const stored = new Map(), unreadable = new Set(), pending = new Set();
-const storageKeys = [KEY_CASES, KEY_PRICES, KEY_SETTINGS, KEY_IMAGES];
+const storageKeys = [KEY_CASES, KEY_PRICES, KEY_SETTINGS, KEY_IMAGES, KEY_SAMPLES];
 const clone = value => JSON.parse(JSON.stringify(value));
 let storageConflict = false;
 function load(key, fallback){
@@ -1076,6 +1338,7 @@ function load(key, fallback){
     if(key === KEY_PRICES && !data.every(validPrice)) throw new Error();
     if(key === KEY_SETTINGS && !validSettings(data)) throw new Error();
     if(key === KEY_IMAGES && !validImages(data)) throw new Error();
+    if(key === KEY_SAMPLES && !validSamples(data)) throw new Error();
     return data;
   }catch(e){
     unreadable.add(key);
@@ -1087,6 +1350,7 @@ let cases    = load(KEY_CASES, []);
 let prices   = mergePrices(load(KEY_PRICES, DEFAULT_PRICES), []);
 let settings = {...clone(DEFAULT_SETTINGS), ...load(KEY_SETTINGS, {})};
 let images   = load(KEY_IMAGES, {});
+let samples  = load(KEY_SAMPLES, []);
 
 function storageNotice(){
   const box = document.getElementById("storage-notice");
@@ -1112,7 +1376,7 @@ function storageNotice(){
       if(confirm("この画面で未保存の変更は失われます。再読み込みしますか？")) location.reload();
       return;
     }
-    const values = {[KEY_CASES]:cases,[KEY_SETTINGS]:settings,[KEY_PRICES]:prices,[KEY_IMAGES]:images};
+    const values = {[KEY_CASES]:cases,[KEY_SETTINGS]:settings,[KEY_PRICES]:prices,[KEY_IMAGES]:images,[KEY_SAMPLES]:samples};
     for(const k of [...pending]) save(k,values[k]);
     if(view.name === "edit") updateEditSummary(currentCase());
   };
@@ -1244,11 +1508,14 @@ function endPhotoTask(wait){
   wait.close();
   wait.remove();
 }
+function sampleOf(model){
+  return samples.find(p=>p.models.includes(model));
+}
 function imageOf(code){
   if(!code) return "";
   const p = prices.find(x => x.code === code);
   // 役割（EB-W など）に商品が割り当てられていれば、その品番の画像を使う
-  const source = images[code] || (p?.model ? images[p.model] : "");
+  const source = images[code] || (p?.model ? images[p.model] : "") || sampleOf(code)?.dataUrl;
   return typeof source === "string" ? source : "";
 }
 
@@ -1303,6 +1570,71 @@ function floorYen(value){
 function bathPoints(sec){
   const standard = BATH_BRACKETS[sec.productCode || BATH_SPEC.products[0]] || 2;
   return standard * Math.max(Number(sec.qty ?? 1) || 0, 0);
+}
+
+function bathModel(sec){
+  const item = MAKER_BOOK.get(sec.productCode);
+  return item?.maker === "TOTO" ? item : null;
+}
+function bathWork(sec){
+  return bathModel(sec)?.ub ? "ub" : sec.bathBase || "tile";
+}
+
+function selectBath(sec,model){
+  sec.productCode = model;
+  const item = bathModel(sec);
+  if(!item) return;
+  if(!item.colors.includes(sec.bathColor)) sec.bathColor = "NW1";
+  sec.shape = item.angle ? "L字" : item.offset || sec.shape === "縦" ? "縦" : "横";
+  sec.mount = BATH_SPEC.mounts[item.ub ? 1 : 0].key;
+}
+
+// 施工費は商品と別の行に出す。未入力と、手間を含めない「0円」を区別する。
+function workRate(target,key){
+  return target.unitFees?.[key] ?? settings.unitFees?.[key];
+}
+function addWork(add,target,key,qty,prefix=""){
+  const [where,unit] = WORK[key], rate = workRate(target,key);
+  const p = {code:"工賃-"+key,name:"取付費",spec:where,unit,model:"",maker:"",material:0,labor:rate ?? 0};
+  add(p.code,qty,prefix + (target.workBase || ""),p);
+}
+function isWorkItem(item){
+  return item.code?.startsWith("工賃-") && Object.hasOwn(WORK,item.code.slice(3));
+}
+function isMakerItem(item){
+  return item.code === "品番-"+item.model && MAKER_BOOK.has(item.model?.split("#")[0]);
+}
+
+/* フリーRレールの材料は販売単位の数量を拾う。付属品は追加しない。
+   上下セットとI型ハンドは1組につき2箇所、柱の取付は柱の本数で数える。 */
+function freePlan(raw){
+  const fees = {};
+  let stock = 0, posts = 0;
+  const lines = raw.freeLines || [];
+  for(const line of lines){
+    const p = MAKER_BOOK.get(line.model), n = Math.max(0,Number(line.qty)||0);
+    if(!p || !n) continue;
+    stock += p.stock*n;
+    if(!p.work) continue;
+    fees[p.work] = (fees[p.work] || 0) + p.count*n;
+    if(WORK[p.work][1] === "本") posts += n;
+  }
+  return {lines,fees,stock,posts};
+}
+
+function addFreeItems(sec,add){
+  const rows = outRunList(sec);
+  for(const r of outRuns(sec)){
+    const raw = rows[r.index], plan = freePlan(raw);
+    const prefix = rows.length > 1 ? `${r.index+1}本目 ` : "";
+    const length = r.bent ? `横${r.lengthMm}＋縦${r.stemLengthMm}mm` : `${r.lengthMm}mm`;
+    const memo = r.lengthMm ? `${r.shape} ${length}` : "";
+    for(const line of plan.lines){
+      const p = makerPrice(line.model);
+      add(p.code,Number(line.qty),prefix+(MAKER_BOOK.get(line.model).stock ? memo : ""),p);
+    }
+    for(const [key,qty] of Object.entries(plan.fees)) addWork(add,raw,key,qty,prefix);
+  }
 }
 
 /* 旧案件もホームの合計を計算する前に、編集画面と同じ形式にそろえる。 */
@@ -1462,7 +1794,7 @@ function lineOf(group, price, qty, note){
   const costAmount     = floorYen(qty * (price.cost || 0));
   return { group, code:price.code, name:price.name, spec:price.spec, qty, unit:price.unit,
            materialUnit:price.material, laborUnit:price.labor, maker:price.maker, model:price.model,
-           list:price.list, cost:price.cost || 0, note:note||"",
+           list:price.list, cost:isMakerItem(price) ? price.cost : price.cost || 0, note:note||"",
            materialAmount, laborAmount, costAmount, amount: materialAmount + laborAmount };
 }
 
@@ -1589,8 +1921,14 @@ function buildSectionItems(sec){
   /* --- 浴室手すり：既製品＋ブラケット数×下地別の取付単価 --- */
   if(spec.mode === "bath"){
     const productCode = sec.productCode || spec.products[0];
-    add(productCode, Math.max(Number(sec.qty ?? 1),0), shape + "手すり");
+    const item = bathModel(sec);
+    const product = item && makerPrice(productCode,sec.bathColor || "NW1");
+    add(productCode, Math.max(Number(sec.qty ?? 1),0), shape + "手すり",product);
     const bp = bracketPlan(sec, spec);
+    if(item){
+      addWork(add,sec,bathWork(sec),bp.qty);
+      return items;
+    }
     const mount = spec.mounts.find(m => m.key === sec.mount) || spec.mounts[0];
     add(mount.code, bp.qty, `${mount.key} ／ 取付${bp.qty}箇所`);
     return items;
@@ -1598,6 +1936,10 @@ function buildSectionItems(sec){
 
   /* --- 屋外手すり。柱に含まれる金具は備考だけに載せる。 --- */
   if(spec.mode === "outdoor"){
+    if(sec.freeR){
+      addFreeItems(sec,add);
+      return items;
+    }
     const bp = bracketPlan(sec, spec);
     const multiple = outRunList(sec).length > 1;
     const prefix = r => multiple ? `${r.index+1}本目 ` : "";
@@ -1726,14 +2068,42 @@ function sectionWarnings(sec){
   const spec = specOf(sec.specCode || settings.defaultSpec);
   const whole = v => Number.isSafeInteger(Number(v)) && Number(v) > 0;
   const length = (v, label) => { if(!whole(v)) messages.push(label + "を1mm以上の整数で入力"); };
+  const work = (target,key,label="") => {
+    if(workRate(target,key) == null) messages.push(label+WORK[key][0]+"の施工単価を入力");
+  };
   if(!String(sec.place || "").trim()) messages.push("場所を入力");
   if(sec.specCode && spec.code !== sec.specCode) messages.push("手すりの種類を選び直す");
   if(spec.mode === "bath"){
     if(!whole(sec.qty ?? 1)) messages.push("本数を1本以上の整数で入力");
     if(!whole(bracketPlan(sec,spec).qty)) messages.push("取付箇所を1以上の整数で入力");
+    const item = bathModel(sec);
+    if(item) work(sec,bathWork(sec));
     return messages;
   }
   const runs = spec.mode === "outdoor" ? outRuns(sec) : null;
+  if(runs && sec.freeR){
+    const raw = outRunList(sec);
+    for(const r of runs){
+      const label = `${r.index+1}本目の`, plan = freePlan(raw[r.index]);
+      if(!plan.lines.length) messages.push(label+"商品を選択");
+      if(plan.lines.some(p=>!whole(p.qty))) messages.push(label+"商品数量を1以上の整数で入力");
+      if(r.shape === "横"){
+        for(const line of plan.lines){
+          const item = MAKER_BOOK.get(line.model);
+          if(item.vertical) messages.push(label+item.name+"は横使い不可");
+        }
+      }
+      if(plan.stock){
+        length(r.lengthMm, label + (r.bent ? "横の長さ" : "長さ"));
+        if(r.bent) length(r.stemLengthMm, label+"縦の長さ");
+        if(plan.stock < r.lengthMm + r.stemLengthMm) messages.push(label+"手すり棒の総延長が不足");
+        if(!r.wall && !plan.posts) messages.push(label+"支柱を選択");
+        if(r.wall && !plan.fees.wall) messages.push(label+"壁付け金具を選択");
+      }
+      for(const key of Object.keys(plan.fees)) work(raw[r.index],key,label);
+    }
+    return messages;
+  }
   const plan = runs || sec.bracketMode === "manual" ? bracketPlan(sec,spec) : null;
   if(runs){
     runs.forEach((run,i) => {
@@ -1776,8 +2146,11 @@ function estimateWarnings(c, e){
     const messages = sectionWarnings(sec);
     if(messages.length) issues.push({section:i,message:`区間${i+1}　${messages.join("、")}`});
   });
-  const missing = [...new Set(e.items.filter(i => !i.materialUnit && !i.laborUnit).map(i => i.name))];
+  const missing = [...new Set(e.items.filter(i => !isWorkItem(i) && !i.materialUnit && !i.laborUnit &&
+    !isMakerItem(i)).map(i => i.name))];
   if(missing.length) issues.push({price:true,message:"単価が未入力です　" + missing.join("、")});
+  const missingLists = new Set(e.items.filter(i=>isMakerItem(i) && !i.list).map(i=>i.model.split("#")[0]));
+  for(const model of missingLists) issues.push({model,message:`${model} の定価を入力、またはメーカー定価を読み込む`});
   // 価格表には施工単価がない。中間金具の直接指定で手間が抜けても、金額は勝手に補わない。
   const checked = new Set();
   for(const item of e.items){
@@ -1803,7 +2176,7 @@ function specText(item){
 function materialList(items){
   const byCode = {};
   items.forEach(i => {
-    if(i.unit === "式") return;
+    if(i.unit === "式" || isWorkItem(i)) return;
     const cur = byCode[i.code];
     if(cur){
       cur.qty = toMeters(Math.round(cur.qty * 1000) + Math.round(i.qty * 1000));
@@ -1842,7 +2215,7 @@ function newCase(){
            sections:[ newSection() ] };
 }
 function newSection(){
-  return { place:"", specCode:settings.defaultSpec, shape:"横", lengthMm:"",
+  const sec = { place:"", specCode:settings.defaultSpec, shape:"横", lengthMm:"",
            photos:[],
            steps:"", riser:"", tread:"", base:"あり", corners:0, ends:2,
            stemLengthMm:"", runs:[{lengthMm:""}],
@@ -1850,6 +2223,9 @@ function newSection(){
            productCode:"", qty:1, bathAuto:true, mount:"タイル・コンクリート下地",
            mountType:"柱を立てる", posts:"", outRuns:[newOutRun()], flex:false,
            extraLabor:"" };
+  if(makerPrice("TS136GY6R").list) selectBath(sec,"TS136GY6R");
+  if(makerPrice("BJ-03ST").list) sec.freeR = true;
+  return sec;
 }
 
 /* 手すりとブラケットの位置を線画で描く（本数の目視確認用）。形状で描き分ける
@@ -1922,10 +2298,10 @@ function railDiagram(plan, spec, shape, flex){
   segs.forEach((s, si) => {
     const part = parts[stemOnly ? si-1 : si];
     if(!part && spec.mode !== "bath") return;
-    const c = spec.mode === "bath" ? (si === 0 ? n : 0)
+    const c = spec.mode === "bath" ? (shape === "L字" && n === 3 ? (si === 0 ? 2 : 1) : si === 0 ? n : 0)
             : (part.drawQty ?? part.brackets);
     const L = part ? part.lengthMm : 0;
-    const margins = part ? part.margins : [0,0];
+    const margins = part?.margins || [0,0];
     const capped = part?.capsAt || [false, false];
     if(c < 2 && L > 0 && spec.pitch) over = true;
     const endsAt = part ? (part.endsAt || [!capped[0], !capped[1]]) : [false,false];
@@ -1943,7 +2319,7 @@ function railDiagram(plan, spec, shape, flex){
     const shown = Math.min(100, c);
     for(let i=0; i<shown; i++){
       // 点が1つのときは、接続部と重ならないよう自由端寄りに置く
-      const single = endsAt[1] ? 0.85 : 0.5;
+      const single = spec.mode === "bath" && si === 1 ? 0.92 : endsAt[1] ? 0.85 : 0.5;
       const t = (c === 1) ? single : (t0 + (t1-t0)*i/(shown-1));
       const x = s[0] + (s[2]-s[0])*t, y = s[1] + (s[3]-s[1])*t;
       if(posts) marks += `<path class="post" d="M${x.toFixed(1)} ${y.toFixed(1)}v26m-6 0h12"/>`;
@@ -1994,7 +2370,7 @@ function railDiagram(plan, spec, shape, flex){
       <g class="caps">${marks}</g>
       <g class="brk ${over?"over":""}">${dots}</g>
     </svg>
-    <div class="note ${over?"warn":""}">${esc(caption)}${
+    <div class="note ${over?"warn":""}">${esc(plan.caption || caption)}${
       over ? `<br>間隔が${spec.pitch}mm以内に収まるよう、金具の数を確認してください。` : ""}</div>`;
 }
 
@@ -2021,6 +2397,90 @@ function icon(key){
 }
 function searchText(value){
   return String(value ?? "").normalize("NFKC").toLowerCase().replace(/[\sー‐‑–—-]/g,"");
+}
+function matchesProduct(item,query){
+  const normalize = v => searchText(v).replace(/[×x✕]/g,"×").replace(/付け/g,"付");
+  const target = normalize([item.maker,item.maker === "マツ六" ? "マツロク フリーRレール" : "",
+    item.group,item.model,item.ref,item.name,item.spec,item.colors?.map(k=>"#"+k+BATH_COLORS[k]).join(" ")].join(" "));
+  return query.trim().split(/\s+/).every(word=>target.includes(normalize(word)));
+}
+function makerLabel(item){
+  return item.group === "補修部品" ? "補修用 "+item.name : item.name;
+}
+function priceText(p){
+  return p.list ? `提示 ${yen(p.material)}／${p.unit}　定価 ${yen(p.list)}` : "定価未入力";
+}
+
+function sampleButton(model){
+  const src = imageOf(model);
+  return src ? `<button type="button" class="sample-button" data-sample="${esc(model)}"
+      aria-haspopup="dialog" aria-label="${esc(model)} の商品写真を拡大">
+    <img src="${esc(src)}" alt=""></button>` : "";
+}
+function showSample(model){
+  const item = MAKER_BOOK.get(model), src = imageOf(model);
+  if(!item || !src) return;
+  const sample = sampleOf(model);
+  const note = sample?.dataUrl === src
+    ? `参考写真${sample.caption ? "（"+sample.caption+"）" : ""}です。色と寸法は選んだ商品の仕様をご確認ください。`
+    : "この端末で登録した画像です。";
+  const box = document.createElement("dialog");
+  box.className = "picker sample-view";
+  box.setAttribute("aria-label","商品写真");
+  box.innerHTML = `<div class="picker-inner">
+    <div class="picker-head"><span>${esc(item.maker)}　${esc(model)}</span>
+      <button type="button" class="picker-close">閉じる</button></div>
+    <div class="picker-body"><img src="${esc(src)}" alt="${esc(item.name)}">
+      <b>${esc(makerLabel(item))}</b><br>${esc([item.spec,item.hint].filter(Boolean).join("　"))}
+      <div class="note">${esc(note)}</div></div></div>`;
+  box.onclose = () => box.remove();
+  box.onclick = e => { if(e.target === box || e.target.closest(".picker-close")) box.close(); };
+  document.body.appendChild(box);
+  box.showModal();
+}
+
+// 同じ欄を設定と現場の両方で使う。空欄なら設定に戻り、明示した0円は残す。
+function workHtml(target,fees){
+  return Object.entries(fees).map(([key,qty])=>{
+    const [label,unit] = WORK[key], base = target === settings ? null : settings.unitFees?.[key];
+    const sub = qty == null ? `1${unit}あたり（円）` : `取付 ${qty}${unit} × 単価（円）`;
+    return `<label class="work-entry"><span>${label}<small data-work-count="${key}">${sub}</small></span>
+      <input data-work="${key}" type="number" min="0" step="1" inputmode="numeric"
+        value="${target.unitFees?.[key] ?? ""}" placeholder="${base ?? "未入力"}"></label>`;
+  }).join("");
+}
+function workEditor(target,fees){
+  if(!Object.keys(fees).length) return "";
+  return `<div class="work-box">
+    <strong>施工費</strong>${workHtml(target,fees)}
+    <label>下地・工法（任意）<input data-work-base value="${esc(target.workBase)}" placeholder="見積書の備考に表示"></label>
+    <div class="note">この場所の単価を入力。空欄は設定の単価、工賃なしは0円です。</div>
+  </div>`;
+}
+function bindYen(el,target,key,code,onEdit){
+  el.oninput = () => {
+    if(el.validity.badInput || !unitYen(Number(el.value))){
+      el.setCustomValidity("単価は0円以上の整数で入力してください。");
+      return;
+    }
+    el.setCustomValidity("");
+    const map = target[key] ||= {};
+    if(el.value === "") delete map[code];
+    else map[code] = Number(el.value);
+    onEdit();
+  };
+  el.onblur = () => {
+    if(!el.validity.valid){
+      alert("単価は0円以上の整数で入力してください。");
+      el.value = target[key]?.[code] ?? "";
+      el.setCustomValidity("");
+    }
+  };
+}
+function bindWork(box,target,onEdit){
+  box.querySelectorAll("[data-work]").forEach(el=>bindYen(el,target,"unitFees",el.dataset.work,onEdit));
+  const base = box.querySelector("[data-work-base]");
+  if(base) base.oninput = () => { target.workBase = base.value; onEdit(); };
 }
 function searchBox(id, placeholder, value=""){
   return `<div class="search">${icon("search")}<input id="${id}" type="search" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}" value="${esc(value)}"></div>`;
@@ -2080,7 +2540,8 @@ function welcomePanel(){
     <div class="welcome-setup">
       <h2>見積の準備</h2>
       <div class="case-list">
-        ${[["prices","prices","単価を確認する","初期の金額は仮単価です"],
+        ${[["makers","prices","商品台帳を開く","TOTO インテリア・バー／マツ六 フリーRレール"],
+           ["prices","prices","従来の単価を確認する","木製手すり・従来の計算用"],
            ["company","office","自社情報を設定する",settings.company || "見積書に印字する屋号や連絡先"],
            ["data","restore","データを読み込む","価格表やほかの端末のバックアップ"]].map(([fold,key,label,note])=>`
           <button class="list-item" data-setup="${fold}"><span class="mini-icon">${icon(key)}</span>
@@ -2233,8 +2694,88 @@ function associateLabels(root){
   });
 }
 
+/* 浴室と屋外の商品を写真付きの一覧から選ぶ。 */
+function pickMakerProduct(brand,filter,current,onPick){
+  const free = brand === "マツ六";
+  const groups = new Map();
+  for(const item of MAKER_BOOK.values()){
+    if(item.maker !== brand) continue;
+    if(!groups.has(item.group)) groups.set(item.group,{title:item.group,list:true,items:[]});
+    const spec = free ? item.spec : item.spec.replace(/^インテリア・バー( Fシリーズ)? /,"");
+    groups.get(item.group).items.push({
+      value:item.model,name:[item.name,spec,item.hint].filter(Boolean).join("　"),
+      model:[item.model,item.ref].filter(Boolean).join("　"),note:priceText(makerPrice(item.model))
+    });
+  }
+  openPicker({title:free ? "フリーRレール" : "TOTO インテリア・バー",
+    maker:brand,filter,current,groups:[...groups.values()],onPick});
+}
+
 /* 屋外は同じ場所に柱建て・壁付け、直線・曲がりを混ぜられる。 */
-function outRunHtml(run,raw,count){
+function freeHtml(run,raw){
+  const plan = freePlan(raw);
+  const actions = [["手すり棒","手すり棒"],["posts","支柱"],["fittings","ブラケット"],["","すべての部材"]];
+  return `<div class="field-label">マツ六 フリーRレール</div>
+    <div class="note">手すり棒は定尺の本数で指定します。柱に付属する金具は追加せず、別売分だけ選びます。取付方法を変えても、選んだ部材は残ります。</div>
+    ${plan.lines.map(({model,qty},index)=>{
+      const item = MAKER_BOOK.get(model), p = makerPrice(model);
+      return `<div class="free-item">
+        ${sampleButton(model)}
+        <button type="button" class="free-name" data-free-edit="${index}" aria-haspopup="dialog">
+          <b>${esc(makerLabel(item))}</b>
+          ${item.spec || item.hint ? `<small>${esc([item.spec,item.hint].filter(Boolean).join("　"))}</small>` : ""}
+          <small><span class="sku">${model}</span>　<span class="sku">${p.list ? yen(p.material)+"／"+p.unit : "定価未入力"}</span></small>
+        </button>
+        <label>${p.unit === "セット" ? "セット数" : "数量（"+p.unit+"）"}<input data-free-qty="${index}" aria-label="${model}の数量" type="number" min="1" step="1"
+          inputmode="numeric" value="${esc(qty)}"></label>
+        <button class="x" data-free-del="${index}" aria-label="${model}を外す">${icon("close")}</button>
+      </div>`;
+    }).join("")}
+    <div class="free-add">
+      ${actions.map(([key,title])=>`<button class="chip" data-free-add="${key}" aria-haspopup="dialog">＋ ${title}</button>`).join("")}
+    </div>
+    <div class="note">${run.bent ? "曲がり・分岐の金具も選びます。" : ""}ジョイント・端部・カバーは「すべての部材」から追加します。</div>
+    <div data-free-work>${workEditor(raw,plan.fees)}</div>`;
+}
+
+function bindFreeRow(row,raw,run,redraw,onEdit){
+  const lines = raw.freeLines || [];
+  const saveLines = () => { raw.freeLines = lines; redraw(run.index,"[data-free-add]"); };
+  const work = row.querySelector("[data-free-work]");
+  bindWork(work,raw,onEdit);
+  const choose = (category,index) => pickMakerProduct("マツ六",category,lines[index]?.model,model=>{
+    const item = MAKER_BOOK.get(model);
+    if(index != null){
+      lines[index].model = model;
+    }else{
+      const existing = lines.find(l=>l.model === model);
+      if(existing) existing.qty = (Number(existing.qty)||0)+1;
+      else{
+        // まず必要な総延長の不足分を提案。切り方や端材を考慮して本数を変更できる。
+        const needed = Number(raw.lengthMm||0) + (run.bent ? Number(raw.stemLengthMm||0) : 0) - freePlan(raw).stock;
+        lines.push({model,qty:item.stock ? Math.max(1,Math.ceil(needed/item.stock)) : 1});
+      }
+    }
+    saveLines();
+  });
+  row.querySelectorAll("[data-free-add]").forEach(b=>b.onclick = () => choose(b.dataset.freeAdd));
+  row.querySelectorAll("[data-free-edit]").forEach(b=>b.onclick = () => {
+    const index = Number(b.dataset.freeEdit);
+    choose(MAKER_BOOK.get(lines[index].model).group,index);
+  });
+  row.querySelectorAll("[data-free-del]").forEach(b=>b.onclick = () => {
+    lines.splice(Number(b.dataset.freeDel),1);
+    saveLines();
+  });
+  row.querySelectorAll("[data-free-qty]").forEach(el=>el.oninput = () => {
+    lines[Number(el.dataset.freeQty)].qty = el.value;
+    work.innerHTML = workEditor(raw,freePlan(raw).fees);
+    bindWork(work,raw,onEdit);
+    onEdit();
+  });
+}
+
+function outRunHtml(run,raw,count,free){
   const i = run.index, n = i+1;
   const number = (key,label,example) => `<label>${label}
       <input data-out-f="${key}" data-oi="${i}" type="number" min="1" step="1" inputmode="numeric"
@@ -2256,7 +2797,7 @@ function outRunHtml(run,raw,count){
       ${number("lengthMm","横の長さ（mm）","例 1800")}
       ${number("stemLengthMm","縦の長さ（mm）","例 800")}
     </div>
-    <label class="out-flex"><input type="checkbox" data-out-f="flex" data-oi="${i}" ${run.flex?"checked":""}>横手すりが斜めに接続する（自在金具）</label>`
+    ${free ? "" : `<label class="out-flex"><input type="checkbox" data-out-f="flex" data-oi="${i}" ${run.flex?"checked":""}>横手すりが斜めに接続する（自在金具）</label>`}`
     : number("lengthMm",run.shape === "階段" ? "斜めの実寸（mm）" : "長さ（mm）","例 2000")}
     <div class="row">
       <label>取付方法
@@ -2264,9 +2805,9 @@ function outRunHtml(run,raw,count){
           ${OUT_MOUNTS.map(m=>`<option value="${m}"${m===run.mountType?" selected":""}>${m}</option>`).join("")}
         </select>
       </label>
-      ${run.wall ? "" : `<div data-outposts>${number("posts","柱の本数","例 3")}</div>`}
+      ${free || run.wall ? "" : `<div data-outposts>${number("posts","柱の本数","例 3")}</div>`}
     </div>
-    <div class="field-label">${run.wall ? "壁付けブラケット" : "柱上ブラケット"}</div>
+    ${free ? freeHtml(run,raw) : `<div class="field-label">${run.wall ? "壁付けブラケット" : "柱上ブラケット"}</div>
     ${run.wall ? "" : `<div class="chips shape" role="group" aria-label="${n}本目の柱上ブラケットの扱い">
       ${POST_MODES.map(([key,title])=>
         `<button class="chip" data-post-mode="${key}" aria-pressed="${key===run.postMode}">${title}</button>`).join("")}
@@ -2278,7 +2819,7 @@ function outRunHtml(run,raw,count){
         </button>
         <div class="note">${hint}</div>`}
     ${run.wall && !run.split ? number("wallQty","ブラケットの個数","空欄で自動") : ""}
-    ${run.wall ? `<div class="note">下地ありで計算します。補強費は含みません。</div>` : ""}
+    ${run.wall ? `<div class="note">下地ありで計算します。補強費は含みません。</div>` : ""}`}
     <div class="note warn" data-out-info hidden></div>
     ${run.shape === "階段" ? `<button class="btn sub" data-add-slope>${icon("plus")}階段の区間を追加</button>` : ""}
   </div>`;
@@ -2306,7 +2847,10 @@ function pickOutdoorBracket(r,onPick){
 function renderOutdoor(card,sec,c){
   const box = card.querySelector("[data-outdoor]");
   const rows = outRunList(sec), runs = outRuns(sec);
-  box.innerHTML = runs.map(r=>outRunHtml(r,rows[r.index],runs.length)).join("") +
+  box.innerHTML = `<div class="chips shape" role="group" aria-label="屋外手すりの計算方法">
+    <button class="chip" data-out-method="free" aria-pressed="${!!sec.freeR}">フリーRレール</button>
+    <button class="chip" data-out-method="old" aria-pressed="${!sec.freeR}">従来の単価表</button>
+  </div>` + runs.map(r=>outRunHtml(r,rows[r.index],runs.length,sec.freeR)).join("") +
     `<button class="btn sub" data-addout>${icon("plus")}屋外手すりをもう1本追加</button>`;
   const redraw = (index,selector) => {
     renderOutdoor(card,sec,c);
@@ -2319,9 +2863,17 @@ function renderOutdoor(card,sec,c){
     sec.outRuns = rows.concat(run);
     redraw(rows.length,"[aria-pressed=true]");
   };
+  box.querySelectorAll("[data-out-method]").forEach(b=>b.onclick = () => {
+    const free = b.dataset.outMethod === "free";
+    if(free === !!sec.freeR) return;
+    sec.freeR = free;
+    renderOutdoor(card,sec,c);
+    refreshSection(card,sec,c);
+  });
   box.querySelector("[data-addout]").onclick = () => add(newOutRun());
   box.querySelectorAll("[data-outrun]").forEach((row,i)=>{
     const raw = rows[i], r = runs[i];
+    if(sec.freeR) bindFreeRow(row,raw,r,redraw,()=>{ updatePreview(card,sec); touch(c); });
     const set = (key,value) => {
       sec.outRuns = rows;
       raw.postMode = r.postMode;
@@ -2405,19 +2957,21 @@ function renderEdit(){
 
       <!-- 浴室手すり -->
       <div data-bath>
-        <label>製品（TOTO インテリア・バー Fシリーズ）</label>
-        <select data-f="productCode">${
-          BATH_SPEC.products.map(code => {
-            const p = priceOf(code);
-            return p ? `<option value="${code}">${esc(p.name)}${p.material||p.labor?"":"（単価未入力）"}</option>` : "";
-          }).join("")}</select>
+        <div class="bath-heading"><b>TOTO インテリア・バー</b>
+          <button type="button" class="link" data-bath-pick aria-haspopup="dialog">${samples.some(p=>p.models.some(m=>m.startsWith("TS"))) ? "写真で選ぶ" : "一覧で選ぶ"}${icon("right")}</button>
+        </div>
+        <select data-f="productCode" aria-label="製品（TOTO インテリア・バー）">${bathOptions()}</select>
+        <div data-bath-model></div>
         <div class="row">
           <div><label>本数</label><input data-f="qty" type="number" inputmode="numeric" value="${esc(sec.qty ?? 1)}"></div>
           <div><label>取付箇所（合計）</label><input data-f="bracketQty" type="number" inputmode="numeric" value="${esc(sec.bracketQty)}"></div>
         </div>
-        <label>下地（取付工法）</label>
-        <select data-f="mount">${BATH_SPEC.mounts.map(m=>`<option value="${m.key}">${m.key}</option>`).join("")}</select>
+        <div data-bath-mount>
+          <label>下地（取付工法）</label>
+          <select data-f="mount">${BATH_SPEC.mounts.map(m=>`<option value="${m.key}">${m.key}</option>`).join("")}</select>
+        </div>
         <div class="note">取付箇所は本数から自動計算します。合計を手入力した場合はその数を使います。空欄で自動に戻ります。</div>
+        <div data-bath-work></div>
       </div>
 
       <!-- 屋外の形状と金具は手すりごとに選ぶ -->
@@ -2597,6 +3151,12 @@ function renderEdit(){
       if(prev !== sec.specCode) updateType();
       else touch(c);
     };
+    card.querySelector("[data-bath-pick]").onclick = () => {
+      pickMakerProduct("TOTO","",sec.productCode,model=>{
+        selectBath(sec,model);
+        refreshSection(card,sec,c);
+      });
+    };
     card.querySelectorAll("[data-type]").forEach(btn => {
       btn.onclick = () => {
         delete sec.placeAutoFrom;
@@ -2612,8 +3172,9 @@ function renderEdit(){
           if(!ev.isComposing) setPlace(el.value);
           return;
         }
-        sec[f] = el.type === "checkbox" ? el.checked : el.value;
-        if(f === "qty") updateBathInput(card, sec);
+        if(f === "productCode") selectBath(sec,el.value);
+        else sec[f] = el.type === "checkbox" ? el.checked : el.value;
+        if(f === "qty" || f === "bracketQty") updateBathInput(card, sec);
         if(f === "lengthMm"){
           card.querySelectorAll('[data-f="lengthMm"]').forEach(peer => { if(peer !== el) peer.value = el.value; });
         }
@@ -2650,6 +3211,12 @@ function renderEdit(){
     card.querySelectorAll("[data-shape-btn]").forEach(btn => {
       btn.onclick = () => {
         sec.shape = btn.dataset.shapeBtn;
+        const item = sec.specCode === "BATH" && bathModel(sec);
+        if(item && item.angle !== (sec.shape === "L字")){
+          const pair = item.ub ? ["TS136GU6","TS136GLU66"] :
+            item.model.startsWith("TS134") ? ["TS134GMY6","TS134GLMY7"] : ["TS136GY6R","TS136GLY66"];
+          selectBath(sec,pair[sec.shape === "L字" ? 1 : 0]);
+        }
         refreshSection(card, sec, c);
       };
     });
@@ -2694,10 +3261,70 @@ function renderEdit(){
   document.getElementById("delcase").onclick = () => deleteCase(c);
 }
 
+function bathOptions(){
+  const groups = BATH_GROUPS.map(([group,depth,models])=>{
+    const options = models.map(([model])=>{
+      const p = MAKER_BOOK.get(model);
+      return `<option value="${model}">${p.name}${p.offset ? "・前出"+depth : ""}${p.support ? "・"+p.support : ""}　${model}</option>`;
+    });
+    const door = group.includes("オフセット") ? (depth === 80 ? "折り戸用・" : "開き戸用・") : "";
+    return `<optgroup label="${group}（${door}前出${depth}mm）">${options.join("")}</optgroup>`;
+  });
+  const old = BATH_SPEC.products.map(code=>{
+    const p = priceOf(code);
+    return `<option value="${code}">${esc(p.name)}${p.material||p.labor?"":"（単価未入力）"}</option>`;
+  });
+  return groups.join("") + `<optgroup label="従来の単価表">${old.join("")}</optgroup>`;
+}
+function renderBath(card,sec){
+  const item = bathModel(sec);
+  const info = card.querySelector("[data-bath-model]");
+  const work = card.querySelector("[data-bath-work]");
+  card.querySelector("[data-bath-mount]").hidden = !!item;
+  card.querySelector("[data-f=productCode]").value = sec.productCode || BATH_SPEC.products[0];
+  card.querySelector("[data-f=mount]").value = sec.mount || BATH_SPEC.mounts[0].key;
+  info.innerHTML = work.innerHTML = "";
+  if(!item) return;
+  const p = makerPrice(item.model);
+  info.innerHTML = `<div class="maker-info">
+      <div class="sample-head">${sampleButton(item.model)}<div>
+        <strong>${p.list ? yen(p.material)+"／本" : "定価未入力"}</strong>
+        <div>${p.list ? "税抜定価 "+yen(p.list)+" × 80％" : "設定の「商品台帳」で入力"}</div>
+        <div><b data-bath-number>${makerPrice(item.model,sec.bathColor || "NW1").model}</b>　1本あたり${item.points}箇所</div>
+      </div></div>
+      <div>${esc(p.spec)}${item.offset ? "・縦向き" : ""}</div>
+      ${item.offset || item.model.startsWith("TS134") ? `<div class="note">ユニットバス・システムバスには取り付けできません。</div>` : ""}
+      ${item.ub ? `<div class="note">UB後付け専用です。壁パネルの適合をメーカーの取付条件でご確認ください。</div>` : ""}
+      ${sampleOf(item.model) && !images[item.model] ? `<div class="note">写真は代表例です。色・寸法は選択した品番をご確認ください。</div>` : ""}
+    </div>
+    <label>色<select data-bath-color>${item.colors.map(code=>
+      `<option value="${code}">${BATH_COLORS[code]}（#${code}）</option>`).join("")}</select></label>`;
+  const color = info.querySelector("select");
+  color.value = sec.bathColor || "NW1";
+  const changed = () => { updatePreview(card,sec); touch(currentCase()); };
+  color.onchange = () => {
+    sec.bathColor = color.value;
+    info.querySelector("[data-bath-number]").textContent = makerPrice(item.model,color.value).model;
+    changed();
+  };
+  if(!item.ub){
+    info.insertAdjacentHTML("beforeend",`<label>下地<select data-bath-base>
+      ${["tile","board","other"].map(k=>`<option value="${k}">${WORK[k][0].slice(3)}</option>`).join("")}
+    </select></label>`);
+    const base = info.querySelector("[data-bath-base]");
+    base.value = bathWork(sec);
+    base.onchange = () => { sec.bathBase = base.value; renderBath(card,sec); changed(); };
+  }
+  work.innerHTML = workEditor(sec,{[bathWork(sec)]:bracketPlan(sec,BATH_SPEC).qty});
+  bindWork(work,sec,changed);
+}
+
 function updateBathInput(card, sec){
   const input = card.querySelector('[data-f="bracketQty"]');
   input.placeholder = `自動 ${bathPoints(sec)}箇所`;
   if(document.activeElement !== input) input.value = sec.bracketQty ?? "";
+  const count = card.querySelector("[data-bath-work] [data-work-count]");
+  if(count) count.textContent = `取付 ${bracketPlan(sec,BATH_SPEC).qty}個 × 単価（円）`;
 }
 
 /* 手すりの種類に応じて入力欄を出し分ける */
@@ -2709,11 +3336,12 @@ function toggleMode(card, sec){
   show("[data-bath]",    spec.mode === "bath");
   show("[data-outdoor]", spec.mode === "outdoor");
   show("[data-wood]",    spec.mode === "wood");
-  show("[data-brk]",     spec.mode !== "bath");
+  show("[data-brk]",     spec.mode !== "bath" && !(spec.mode === "outdoor" && sec.freeR));
   show("[data-cornerends]", spec.mode === "wood");
 
   // 屋外は1本ずつ形状を選ぶ。
-  const shapes = spec.mode === "outdoor" ? [] : spec.shapes;
+  const item = spec.mode === "bath" && bathModel(sec);
+  const shapes = spec.mode === "outdoor" ? [] : item?.offset ? ["縦"] : item ? ["横","縦","L字"] : spec.shapes;
   show("[data-shape]", shapes.length > 0);
   card.querySelectorAll("[data-shape-btn]").forEach(btn => {
     const s = btn.dataset.shapeBtn;
@@ -2724,6 +3352,7 @@ function toggleMode(card, sec){
   const bent = sec.shape === "L字" || sec.shape === "T字";
   show("[data-flex]", spec.mode === "wood" && bent);
   if(spec.mode === "bath"){
+    renderBath(card,sec);
     updateBathInput(card, sec);
     return;
   }
@@ -2754,7 +3383,13 @@ function openPicker(opts){
         <span>${esc(opts.title || "金具を選ぶ")}</span>
         <button class="picker-close" type="button">閉じる</button>
       </div>
-      ${opts.groups.reduce((n,g)=>n+g.items.length,0) > 4 ? searchBox("find-product","品名・品番で検索") : ""}
+      ${opts.groups.reduce((n,g)=>n+g.items.length,0) > 4 ? searchBox("find-product",opts.maker ? "全商品から品番・寸法・色で検索" : "品名・品番で検索") : ""}
+      ${opts.maker ? `<div class="maker-filter"><select data-maker-filter aria-label="商品の分類">
+        <option value="">${esc(opts.title)}　すべて</option>
+        ${opts.maker === "マツ六" ? `<option value="posts">支柱すべて</option>
+        <option value="fittings">ブラケット・ソケットすべて</option>` : ""}
+        ${opts.groups.map(g=>`<option>${esc(g.title)}</option>`).join("")}
+      </select>${samples.length ? `<div class="note">写真は代表例です。品番・色・寸法をご確認ください。</div>` : ""}</div>` : ""}
       <div class="picker-body">
         ${opts.groups.map(g => `
           <div class="picker-group">
@@ -2763,7 +3398,7 @@ function openPicker(opts){
               ${g.items.map(it => {
                 const img = it.value ? imageOf(it.value) : "";
                 return `<button type="button" class="pick${it.value === opts.current ? " on" : ""}" data-pick="${esc(it.value)}" aria-pressed="${it.value === opts.current}">
-                  ${img ? `<span class="pick-img"><img src="${esc(img)}" alt=""></span>`
+                  ${img ? `<span class="pick-img"><img src="${esc(img)}" loading="lazy" alt=""></span>`
                     : g.list ? "" : `<span class="pick-img"><span class="pick-noimg">${esc(it.model || "画像なし")}</span></span>`}
                   <span class="pick-text">
                     <span class="pick-name">${esc(it.name)}</span>
@@ -2775,18 +3410,34 @@ function openPicker(opts){
               }).join("")}
             </div>
           </div>`).join("")}
-        <div class="empty" data-no-match hidden>該当する金具がありません。</div>
+        <div class="empty" data-no-match hidden>該当する${opts.maker ? "商品" : "金具"}がありません。</div>
       </div>
     </div>`;
 
   const search = box.querySelector("#find-product");
-  if(search) search.oninput = () => {
+  const category = box.querySelector("[data-maker-filter]");
+  const filter = () => {
     const q = searchText(search.value);
-    box.querySelectorAll("[data-pick]").forEach(b => { b.hidden = !searchText(b.textContent + b.dataset.pick).includes(q); });
+    box.querySelectorAll("[data-pick]").forEach(b => {
+      if(!category){
+        b.hidden = !searchText(b.textContent + b.dataset.pick).includes(q);
+        return;
+      }
+      const item = MAKER_BOOK.get(b.dataset.pick), value = category.value;
+      const byType = value === "posts" ? item.group !== "ハンド・スタンド" && WORK[item.work]?.[1] === "本" :
+        value === "fittings" ? item.group !== "ハンド・スタンド" && ["wall","holder"].includes(item.work) :
+        !value || value === item.group;
+      b.hidden = !byType || !matchesProduct(item,search.value);
+    });
     box.querySelectorAll(".picker-group").forEach(g => { g.hidden = !g.querySelector("[data-pick]:not([hidden])"); });
     box.querySelector("[data-no-match]").hidden = !!box.querySelector("[data-pick]:not([hidden])");
     box.querySelector(".picker-body").scrollTop = 0;
   };
+  if(search) search.oninput = () => {
+    if(category) category.value = search.value ? "" : opts.filter;
+    filter();
+  };
+  if(category){ category.value = opts.filter; category.onchange = filter; filter(); }
   const close = () => box.close();
   box.onclose = () => box.remove();
   box.querySelector(".picker-close").onclick = close;
@@ -3081,8 +3732,8 @@ function sectionParts(sec){
   if(!items.length) return "";
 
   const rows = items.map(i => `<tr>
-      <td>${esc(i.name)}${specText(i)?`<div class="muted" style="font-size:11px">${esc(specText(i))}</div>`:""}</td>
-      <td>${esc(i.model || "")}</td>
+      <td>${esc(i.name)}${i.model ? `<div class="sku">${esc(i.model)}</div>` : ""}
+        ${specText(i)?`<div class="muted" style="font-size:11px">${esc(specText(i))}</div>`:""}</td>
       <td class="num">${i.qty}${esc(i.unit)}</td>
       <td class="num">${i.materialAmount.toLocaleString("ja-JP")}</td>
       <td class="num">${i.laborAmount.toLocaleString("ja-JP")}</td>
@@ -3093,18 +3744,42 @@ function sectionParts(sec){
   return `<div class="parts">
     <div class="brk-title">この区間の内訳 <span>税抜</span></div>
     <div class="table-scroll"><table>
-      <thead><tr><th>品名</th><th>品番</th><th class="num">数量</th>
+      <thead><tr><th>品名・品番</th><th class="num">数量</th>
         <th class="num">材料費</th><th class="num">施工費</th></tr></thead>
       <tbody>${rows}</tbody>
       <tfoot>
-        <tr><td colspan="3" class="num">計</td>
+        <tr><td colspan="2" class="num">計</td>
           <td class="num">${material.toLocaleString("ja-JP")}</td>
           <td class="num">${labor.toLocaleString("ja-JP")}</td></tr>
-        <tr><td colspan="4" class="num">この区間の合計</td>
+        <tr><td colspan="3" class="num">この区間の合計</td>
           <td class="num">${(material + labor).toLocaleString("ja-JP")}</td></tr>
       </tfoot>
     </table></div>
   </div>`;
+}
+
+// 形状と、品番で拾った実数だけを図に反映する。従来のピッチや端部の自動加算は使わない。
+function freePreview(card,sec){
+  const raw = outRunList(sec);
+  const hints = card.querySelectorAll("[data-out-info]");
+  const drawings = outRuns(sec).map(r=>{
+    const {lines,fees,posts,stock} = freePlan(raw[r.index]);
+    const totalLength = r.lengthMm + r.stemLengthMm;
+    const notes = [];
+    if(stock && stock < totalLength) notes.push("手すり棒が実寸より短いため、本数を確認してください");
+    if(lines.some(l=>!makerPrice(l.model).list)) notes.push("商品台帳に未入力の定価があります");
+    const hint = hints[r.index];
+    hint.hidden = !notes.length;
+    hint.textContent = notes.join("。");
+    if(!totalLength) return "";
+    const qty = r.wall ? fees.wall || 0 : posts;
+    const parts = outLegs(r).filter(leg=>leg.lengthMm).map(leg=>({...leg,brackets:leg.lengthMm,ends:0}));
+    distributeBrackets(parts,qty);
+    const label = r.wall ? `壁付け ${qty}個` : `柱 ${qty}本`;
+    const caption = `${r.index+1}本目　${r.shape} ${totalLength}mm ／ ${label}（位置は目安）`;
+    return railDiagram({parts,qty,totalLength,onPost:!r.wall,caption},{...OUT_SPEC,pitch:0},r.shape,false);
+  });
+  return drawings.join("") + sectionParts(sec);
 }
 
 function updatePreview(card, sec){
@@ -3112,13 +3787,18 @@ function updatePreview(card, sec){
   const spec = specOf(sec.specCode || settings.defaultSpec);
   try{
     if(spec.mode === "bath"){
-      const p = priceOf(sec.productCode || spec.products[0]);
+      const p = bathModel(sec) ? makerPrice(sec.productCode) : priceOf(sec.productCode || spec.products[0]);
       const plan = bracketPlan(sec, spec);
+      const base = bathModel(sec) ? WORK[bathWork(sec)][0].slice(3) : sec.mount || spec.mounts[0].key;
       const head = p
-        ? `<div class="note">${esc(p.name)} × ${Number(sec.qty ?? 1)||0}本　${esc(sec.mount || spec.mounts[0].key)}${
+        ? `<div class="note">${esc(p.name)} × ${Number(sec.qty ?? 1)||0}本　${esc(base)}${
             (p.material||p.labor)?"":"　<span class='warn'>本体の単価が未入力です</span>"}</div>`
         : "";
       el.innerHTML = head + railDiagram(plan, spec, sec.shape || "横", false) + sectionParts(sec);
+      return;
+    }
+    if(spec.mode === "outdoor" && sec.freeR){
+      el.innerHTML = freePreview(card,sec);
       return;
     }
     const plan = bracketPlan(sec, spec);
@@ -3231,6 +3911,10 @@ function customerRows(items){
   const rows = [], notes = [];
   let labor = 0;
   for(const item of items){
+    if(isWorkItem(item)){
+      if(item.laborAmount) rows.push({...item,materialUnit:item.laborUnit,materialAmount:item.laborAmount});
+      continue;
+    }
     labor += item.laborAmount;
     const bathMount = BATH_SPEC.mounts.some(m=>m.code === item.code);
     if(!item.materialAmount && item.laborAmount){
@@ -3278,7 +3962,7 @@ function renderResult(){
   const coverRows = groups.map((g,i) => `<tr>
     <td>${groupName(g,i)}</td><td>式</td><td class="num">1</td>
     <td class="num">${money(g.amount)}</td><td></td></tr>`).join("");
-  // 画面も印刷も同じ明細を使う。施工費だけを区間ごとに1行にまとめる。
+  // 画面と印刷は同じ明細。台帳の工賃は本数・個数を残し、従来分は区間ごとにまとめる。
   const detailBlocks = groups.map((g,i) => {
     const rows = customerRows(g.items);
     return `<section class="card detail-sheet">
@@ -3310,7 +3994,7 @@ function renderResult(){
     ${issues.map((issue,i)=>`<button class="check-link" data-check="${i}">${esc(issue.message)} ${icon("right")}</button>`).join("")}
   </div>` : "";
   const parts = materialList(e.items);
-  const missingCost = [...new Set(e.items.filter(i => i.materialUnit > 0 && !i.cost).map(i => i.name))];
+  const missingCost = [...new Set(e.items.filter(i => i.materialUnit > 0 && (isMakerItem(i) ? i.cost == null : !i.cost)).map(i => i.name))];
   const memo = c.sections.map((s,i)=>Number(s.extraLabor)>0 ?
     `<div><span>区間${i+1}　${esc(s.place)}</span><span>${yen(s.extraLabor)}</span></div>` : "").join("");
   const photos = photoIdsOf(c).length;
@@ -3407,7 +4091,8 @@ function renderResult(){
   if(!c.fixed){
     if(!customer) reminders.push("宛先が空欄です");
     if(!settings.company.trim()) reminders.push("会社名・屋号が空欄です");
-    if(prices.length === DEFAULT_PRICES.length && DEFAULT_PRICES.every(p=>{
+    if(e.items.some(i=>!isWorkItem(i) && !isMakerItem(i)) &&
+       prices.length === DEFAULT_PRICES.length && DEFAULT_PRICES.every(p=>{
       const cur = priceOf(p.code);
       return cur?.material === p.material && cur.labor === p.labor;
     })) reminders.push("単価表は初期の仮単価と同じです");
@@ -3416,7 +4101,12 @@ function renderResult(){
   app.querySelectorAll("[data-check]").forEach(btn => {
     btn.onclick = () => {
       const issue = issues[Number(btn.dataset.check)];
-      if(issue.price){
+      if(issue.model){
+        showSettings("makers",view);
+        const search = document.getElementById("find-maker");
+        search.value = issue.model;
+        search.dispatchEvent(new Event("input"));
+      }else if(issue.price){
         showSettings("prices",view);
         if(issue.code){
           const search = document.getElementById("find-price");
@@ -3477,7 +4167,12 @@ async function exportData(){
   const missing = ids.size - photos.length;
   if(missing && !confirm(`現場写真${missing}枚を取得できませんでした。写真が不足した控えを書き出しますか？`)) return;
   if(unreadable.size && !confirm("端末から読めなかったデータは含まれません。画面にある内容だけを書き出しますか？")) return;
-  const data = {type:"tesuri-data",version:2,exported:new Date().toISOString(),prices,settings,cases,images,photos};
+  // 旧版はメーカー商品の工賃・見本写真に未対応。その情報を含む控えを第3版にする。
+  const usesBook = samples.length || cases.some(c=>c.sections.some(s=>
+    (s.specCode === "BATH" && bathModel(s)) || (s.specCode === "OUT" && s.freeR)));
+  const data = {type:"tesuri-data",version:usesBook ? 3 : 2,exported:new Date().toISOString(),prices,
+    settings:{...settings,makerLists:{...LOCAL_LISTS,...settings.makerLists}},cases,images,photos};
+  if(samples.length) data.samples = samples;
   const blob = new Blob([JSON.stringify(data)],{type:"application/json"});
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -3487,7 +4182,7 @@ async function exportData(){
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url),30000);
-  alert(`書き出し用ファイルを作りました（${sizeText(blob.size)}）\n見積${cases.length}件、単価${prices.length}件、商品画像${Object.keys(images).length}件、現場写真${photos.length}枚。\n端末に保存できたことを確認してください。`);
+  alert(`書き出し用ファイルを作りました（${sizeText(blob.size)}）\n見積${cases.length}件、単価${prices.length}件、商品画像${Object.keys(images).length}件、メーカー写真${samples.length}点、現場写真${photos.length}枚。\n端末に保存できたことを確認してください。`);
 }
 function startExport(){
   exportData().catch(() => alert("書き出せませんでした。写真の保存領域と空き容量を確認してください。"));
@@ -3501,13 +4196,27 @@ function readBackup(text){
       return value;
     });
   }catch(e){ throw new Error("このアプリの書き出しファイルを選んでください。"); }
+  // 商品台帳専用。引っ越し用の見積・設定・仕入価格や現場写真は受け取らない。
+  if(data?.type === "tesuri-maker-list"){
+    if(data.version !== 1 || !record(data.lists) || !Object.keys(data.lists).length ||
+       !validRates(data.lists,code=>MAKER_BOOK.has(code)) || !Object.values(data.lists).every(n=>n>0)){
+      throw new Error("メーカー定価の品番と税抜金額を確認してください。");
+    }
+    if(data.samples !== undefined && (!validSamples(data.samples) ||
+       data.samples.some(p=>p.models.some(m=>!Object.hasOwn(data.lists,m))))){
+      throw new Error("メーカー写真と対象の品番を確認してください。");
+    }
+    return {type:data.type,prices:[],settings:{makerLists:data.lists},samples:data.samples};
+  }
   const listOf = (v,valid) => Array.isArray(v) && v.every(valid);
-  if(!record(data) || data.type !== "tesuri-data" || ![undefined,1,2].includes(data.version) ||
+  if(!record(data) || data.type !== "tesuri-data" || ![undefined,1,2,3].includes(data.version) ||
+     (data.version === 3 && (!record(data.settings?.makerLists) || !Array.isArray(data.cases))) ||
      !listOf(data.prices,validPrice) ||
      (data.removePrices !== undefined && !listOf(data.removePrices,identifier)) ||
      (data.settings !== undefined && !validSettings(data.settings)) ||
      (data.cases !== undefined && !listOf(data.cases,validCase)) ||
      (data.images !== undefined && !validImages(data.images)) ||
+     (data.samples !== undefined && (data.version !== 3 || !validSamples(data.samples))) ||
      (data.photos !== undefined && !listOf(data.photos,p => record(p) && identifier(p.id) && imageData(p.dataUrl)))){
     throw new Error("形式または内容を確認できません。元の端末から書き出したファイルを選んでください。");
   }
@@ -3520,9 +4229,14 @@ function readBackup(text){
 /* 同じ控えを再読込しても、元の案件や写真を書き換えない。
    取り込む見積同士で共有していた写真には同じ新しい番号を使う。 */
 function prepareImport(data, includeCases){
-  const nextPrices = mergePrices(prices, data.prices, data.removePrices);
+  const makerOnly = data.type === "tesuri-maker-list";
+  const nextPrices = makerOnly ? prices : mergePrices(prices, data.prices, data.removePrices);
   const nextSettings = {...settings,...data.settings};
+  for(const k of ["makerLists","makerCosts","unitFees"]){
+    if(data.settings?.[k]) nextSettings[k] = {...settings[k],...data.settings[k]};
+  }
   const nextImages = {...images,...data.images};
+  const nextSamples = mergeSamples(samples,data.samples);
   const added = includeCases ? (data.cases || []).map(prepareCase) : [];
   const caseIds = new Set(cases.map(c => c.id));
   const photosById = new Map((data.photos || []).map(p => [p.id,p]));
@@ -3544,11 +4258,12 @@ function prepareImport(data, includeCases){
     }
   }
   const nextCases = cases.concat(added);
-  const entries = [[KEY_PRICES,nextPrices]];
+  const entries = makerOnly ? [] : [[KEY_PRICES,nextPrices]];
   if(data.settings) entries.push([KEY_SETTINGS,nextSettings]);
   if(data.images) entries.push([KEY_IMAGES,nextImages]);
+  if(data.samples?.length) entries.push([KEY_SAMPLES,nextSamples]);
   if(added.length) entries.push([KEY_CASES,nextCases]);
-  return {nextPrices,nextSettings,nextImages,nextCases,entries,added:added.length,records,missing};
+  return {nextPrices,nextSettings,nextImages,nextSamples,nextCases,entries,added:added.length,records,missing};
 }
 
 async function applyImport(plan){
@@ -3564,10 +4279,20 @@ async function applyImport(plan){
     }
     throw e;
   }
-  prices = nextPrices; settings = nextSettings; images = nextImages; cases = nextCases;
+  prices = nextPrices; settings = nextSettings; images = nextImages; samples = plan.nextSamples; cases = nextCases;
 }
 
-async function importData(file){
+async function checkSamples(list){
+  // ファイルの一部が壊れていても、定価だけが先に書き換わることを防ぐ。
+  for(const p of list){
+    const img = new Image();
+    img.src = p.dataUrl;
+    try{ await img.decode(); }
+    catch(e){ throw new Error(`${p.models[0]} の商品写真を表示できません。元のファイルを選び直してください。`); }
+  }
+}
+
+async function importData(file, makerOnly=false){
   if(pending.size || storageConflict || unreadable.size){
     alert("端末の保存状態を確認してから読み込んでください。");
     return;
@@ -3576,9 +4301,22 @@ async function importData(file){
   const wait = beginPhotoTask("データを確認しています…");
   try{
     const data = readBackup(await file.text());
+    if(makerOnly && data.type !== "tesuri-maker-list"){
+      throw new Error("商品台帳用のファイルを選んでください。見積の控えは「データを読み込む」から読み込めます。");
+    }
     const count = data.cases?.length || 0;
+    const photoCount = data.samples?.length || 0;
+    const sampleText = photoCount ? `・メーカー写真${photoCount}点` : "";
     const names = [`単価${data.prices.length}件`,data.settings ? "設定" : "",data.images ? `商品画像${Object.keys(data.images).length}件` : ""].filter(Boolean);
-    if(!confirm(`${names.join("・")}を読み込みますか？\n同じ品目や設定は上書きされ、作成中の見積に反映されます。確定済みの金額は変わりません。${count ? "\n見積を追加するかは次の画面で選べます。" : ""}`)) return;
+    const makerCount = data.type === "tesuri-maker-list" ? Object.keys(data.settings.makerLists).length : 0;
+    const question = makerCount
+      ? `メーカー定価${makerCount}件${sampleText}を読み込みますか？\n台帳の同じ品番の定価を更新し、作成中の見積に反映します。仕入価格・施工費・確定額・手元の写真は変わりません。`
+      : `${names.join("・")}${sampleText}を読み込みますか？\n同じ品目や設定は上書きされ、作成中の見積に反映されます。確定済みの金額は変わりません。${count ? "\n見積を追加するかは次の画面で選べます。" : ""}`;
+    if(!confirm(question)) return;
+    if(photoCount){
+      wait.textContent = "メーカー写真を確認しています…";
+      await checkSamples(data.samples);
+    }
     const include = count > 0 && confirm(`見積${count}件と、付属の現場写真も追加しますか？\nキャンセルすると、単価・設定・商品画像だけを読み込みます。`);
     const plan = prepareImport(data,include);
     if(plan.missing && !confirm(`ファイルに現場写真${plan.missing}枚がありません。不足したまま追加しますか？`)) return;
@@ -3587,7 +4325,8 @@ async function importData(file){
     else await applyImport(plan);
     if(plan.added){ homeFilter.status="all"; homeFilter.query=""; }
     render();
-    alert(`読み込みました。単価${data.prices.length}件、見積${plan.added}件、現場写真${plan.records.length}枚。`);
+    alert(makerCount ? `メーカー定価${makerCount}件${sampleText}を読み込みました。提示単価は定価の80％です。` :
+      `読み込みました。単価${data.prices.length}件、見積${plan.added}件、現場写真${plan.records.length}枚。`);
   }catch(e){
     alert("読み込みを中止しました。" + (e.message || "空き容量とファイルを確認してください。"));
   }finally{ endPhotoTask(wait); }
@@ -3888,6 +4627,138 @@ function rememberOpenFolds(){
   }
 }
 
+// Excelの品番・仕入価格の2列だけを受け付ける。空欄は既存値を残す。
+function readMakerCosts(text){
+  const costs = {};
+  for(const [i,row] of text.normalize("NFKC").split(/\r\n?|\n/).entries()){
+    if(!row.trim()) continue;
+    const cells = row.split("\t").map(s=>s.trim());
+    const [model,value] = cells;
+    if(cells.length !== 2) throw new Error(`${i+1}行目は品番と仕入価格の2列を選んでください。`);
+    if(model === "品番" && /^仕入価格(\(税抜\))?$/.test(value)) continue;
+    if(!value) continue;
+    const code = model.toUpperCase();
+    if(!MAKER_BOOK.has(code)) throw new Error(`${i+1}行目の品番は商品台帳にありません。`);
+    if(Object.hasOwn(costs,code)) throw new Error(`${i+1}行目の${code}が重複しています。`);
+    const raw = value.replace(/^[¥\\]\s*/,"").replace(/\s*円$/,"");
+    const n = Number(raw.replaceAll(",",""));
+    if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(raw) || !unitYen(n)){
+      throw new Error(`${i+1}行目の仕入価格は0円以上の整数で入力してください。`);
+    }
+    costs[code] = n;
+  }
+  if(!Object.keys(costs).length) throw new Error("仕入価格の入った行を選んでください。");
+  return costs;
+}
+function makerSettingsHtml(){
+  const all = [...MAKER_BOOK.values()];
+  const brands = ["TOTO","マツ六"];
+  const groups = brands.map(brand=>{
+    const items = all.filter(i=>i.maker === brand);
+    const names = [...new Set(items.map(i=>i.group))];
+    return `<optgroup label="${brand}"><option value="${brand}">${brand} 全${items.length}件</option>
+      ${names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("")}</optgroup>`;
+  }).join("");
+  return fold("makers","商品台帳",`
+    <p class="note">TOTO インテリア・バー／マツ六 フリーRレール<br>提示単価は税抜定価の80％。仕入価格は社内用で、見積書には印刷しません。</p>
+    <button id="read-lists" class="btn sub">定価・商品写真を読み込む</button>
+    <input type="file" id="maker-file" accept=".json,application/json" hidden>
+    <p class="note">定価 <span id="listed-count">${all.filter(p=>makerPrice(p.model).list).length}</span>／${all.length}品番　メーカー写真 ${samples.length}点<br>
+      ${samples.length ? "写真は代表例です。タップして拡大できます。" : "AirDropで受け取った商品台帳用のファイルを選びます。"}</p>
+    ${fold("maker-costs","仕入価格をまとめて入力",`
+      <div class="note">ExcelのA列（品番）とB列（税抜仕入価格）を一緒にコピーします。空欄の仕入価格は変更しません。</div>
+      <label>品番と仕入価格を貼り付ける<textarea id="maker-costs" rows="3" autocorrect="off" spellcheck="false"></textarea></label>
+      <button class="btn sub" type="button" id="apply-costs">仕入価格を確認して保存</button>`,"Excelから",2)}
+    <div class="maker-filters">
+      ${searchBox("find-maker","品名・品番・寸法・商品コード")}
+      <select id="maker-group" aria-label="メーカー・商品分類">
+        <option value="">すべての分類</option>${groups}
+      </select>
+    </div>
+    <div class="maker-totals">
+      <span class="note" role="status" id="maker-count"></span>
+      <label><input type="checkbox" id="no-cost">仕入未入力のみ</label>
+    </div>
+    <div id="maker-grid"></div><button class="btn sub" id="maker-more">続きを表示</button>
+    <div class="note">定価と仕入価格はこの端末に保存し、作成中の見積に反映します。定価を空欄にすると、${Object.keys(LOCAL_LISTS).length ? "手元の標準定価に戻ります。" : "定価が未入力になります。"}</div>
+  `,`${all.length}品番`) + fold("work","メーカー商品の施工単価",`
+    <p class="note">税抜・円。柱1本またはブラケット1個の取付費です。見積ごとに下地に合わせて変更できます。未入力の場合は見積結果でお知らせします。</p>
+    ${workHtml(settings,Object.fromEntries(Object.keys(WORK).map(k=>[k,null])))}
+  `,"本・個ごと");
+}
+
+function renderMakerSettings(){
+  const box = document.getElementById("maker-grid");
+  const search = document.getElementById("find-maker");
+  const group = document.getElementById("maker-group");
+  const noCost = document.getElementById("no-cost");
+  const more = document.getElementById("maker-more");
+  const saveSettings = () => save(KEY_SETTINGS,settings);
+  bindWork(app.querySelector('[data-fold="work"]'),settings,saveSettings);
+  const file = document.getElementById("maker-file");
+  document.getElementById("read-lists").onclick = () => file.click();
+  file.onchange = () => {
+    if(file.files[0]) importData(file.files[0],true);
+    file.value = "";
+  };
+  const filter = (limit=20) => {
+    const matches = [...MAKER_BOOK.values()].filter(item=>
+      (!group.value || item.group === group.value || item.maker === group.value) &&
+      (!noCost.checked || settings.makerCosts?.[item.model] == null) && matchesProduct(item,search.value));
+    const count = Math.min(limit,matches.length);
+    document.getElementById("maker-count").textContent = `${matches.length}件中 ${count}件を表示`;
+    more.hidden = count === matches.length;
+    more.onclick = () => filter(limit+20);
+    box.innerHTML = matches.slice(0,count).map(item=>{
+      const p = makerPrice(item.model);
+      const field = (key,label,value) => `<label>${label}<input data-maker-key="${key}" type="number" min="0"
+        step="1" inputmode="numeric" value="${value ?? ""}" aria-label="${p.model} ${label}" placeholder="未入力"></label>`;
+      return `<div class="maker-entry" data-maker-row="${p.model}">
+        <div class="sample-head">${sampleButton(item.model)}<div>
+          <div class="sku">${p.maker}　${p.model}${item.ref ? "　"+item.ref : ""}</div>
+          <b>${esc(makerLabel(item))}</b>
+          <div class="note">${esc([p.spec,item.hint].filter(Boolean).join("　"))}　／${p.unit}</div>
+        </div></div>
+        <div class="row">
+          ${field("makerLists","定価",p.list || "")}
+          <div class="maker-price"><small>提示単価</small><output>${p.list ? yen(p.material) : "未入力"}</output></div>
+          ${field("makerCosts","仕入価格",p.cost)}
+        </div>
+      </div>`;
+    }).join("") || `<div class="empty">該当する商品がありません。</div>`;
+    box.querySelectorAll("[data-maker-key]").forEach(el=>{
+      const row = el.closest("[data-maker-row]"), model = row.dataset.makerRow;
+      bindYen(el,settings,el.dataset.makerKey,model,()=>{
+        const p = makerPrice(model);
+        row.querySelector("output").textContent = p.list ? yen(p.material) : "未入力";
+        document.getElementById("listed-count").textContent = [...MAKER_BOOK.keys()].filter(k=>makerPrice(k).list).length;
+        saveSettings();
+      });
+      if(el.dataset.makerKey === "makerLists") el.addEventListener("blur",()=>{
+        el.value = makerPrice(model).list || "";
+      });
+    });
+  };
+  document.getElementById("apply-costs").onclick = () => {
+    const field = document.getElementById("maker-costs");
+    try{
+      const costs = readMakerCosts(field.value);
+      const codes = Object.keys(costs);
+      const changes = codes.filter(k=>settings.makerCosts?.[k] != null && settings.makerCosts[k] !== costs[k]).length;
+      if(!confirm(`仕入価格${codes.length}件を保存しますか？\n入力済みの金額を変更する品番は${changes}件です。提示単価・施工費は変わりません。`)) return;
+      const makerCosts = {...settings.makerCosts,...costs};
+      writeStorage([[KEY_SETTINGS,{...settings,makerCosts}]]);
+      settings.makerCosts = makerCosts;
+      storageNotice();
+      field.value = "";
+      filter();
+      alert(`仕入価格${codes.length}件を保存しました。`);
+    }catch(e){ alert(e.message); }
+  };
+  search.oninput = group.onchange = noCost.onchange = () => filter();
+  filter();
+}
+
 function renderSettings(){
   titleEl.textContent = "設定";
   document.title = "手すり工事 見積";
@@ -3908,8 +4779,9 @@ function renderSettings(){
 
   app.innerHTML = `
     <h2 class="settings-title">単価と部材</h2>
+    ${makerSettingsHtml()}
     ${fold("prices", "単価表", `
-      <p class="note">すべて税抜・円単位。初期値は仮単価です。原価は印刷されません。変更は作成中の見積にも反映されます。</p>
+      <p class="note">木製手すりと従来の計算用です。TOTOとフリーRレールの品番は「商品台帳」で設定します。税抜・円単位。初期値は仮単価です。原価は印刷されません。</p>
       <div class="price-search">
         ${searchBox("find-price","品名・品番・規格で検索")}
         <label><input type="checkbox" id="missing-only">単価未入力のみ</label>
@@ -3985,6 +4857,7 @@ function renderSettings(){
   });
 
   associateLabels(app);
+  renderMakerSettings();
   const findPrice = document.getElementById("find-price");
   const onlyMissing = document.getElementById("missing-only");
   const filter = () => {
@@ -4096,6 +4969,10 @@ function renderSettings(){
 }
 
 cases.forEach(prepareCase);
+app.addEventListener("click",e=>{
+  const button = e.target.closest("[data-sample]");
+  if(button) showSample(button.dataset.sample);
+});
 window.addEventListener("storage", ev => {
   if(ev.storageArea !== localStorage || (ev.key && !storageKeys.includes(ev.key))) return;
   if(!storageKeys.some(k => (stored.get(k) ?? null) !== localStorage.getItem(k))) return;
