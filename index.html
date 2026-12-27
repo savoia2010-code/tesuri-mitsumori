@@ -535,6 +535,17 @@ main[data-view=edit],main[data-view=result]{padding-bottom:calc(104px + env(safe
 .result-actions>.note{text-align:center}
 .result-actions .action-inner .btn{flex:1;min-width:0}
 .result-actions .action-inner .btn:last-child{flex:1.35}
+.output .picker-inner{max-width:500px;max-height:88dvh}
+.output .picker-body{padding:16px 18px calc(env(safe-area-inset-bottom) + 20px)}
+.output a{text-decoration:none}
+.output-file{display:flex;align-items:center;gap:12px}
+.output-file>.icon{width:32px;height:32px;color:var(--accent)}
+.output-file b{font-size:16px}
+.output-file .note{margin:2px 0 0;font-variant-numeric:tabular-nums}
+.output-check{padding:10px 12px;margin-top:14px;background:var(--caution);color:var(--amber);
+  border-radius:10px;font-size:14px;white-space:pre-wrap}
+.output .row .btn{font-size:14px;padding:11px 4px;gap:4px}
+.output [role=status]{margin:10px 0 0}
 @media screen and (max-width:720px){
   .doc .total-box{padding:14px}
   .total-box .value{font-size:24px}
@@ -581,6 +592,7 @@ main[data-view=edit],main[data-view=result]{padding-bottom:calc(104px + env(safe
   }
   :root{color-scheme:light;--fg:#111;--card:#fff;--bg:#fff;--muted:#333;--line:#333;--accent:#111;--subtle:#fff}
   header,dialog,main:not([data-view=result]),.no-print,.btn,.screen-only,.compact-only{display:none!important}
+  body:has(dialog[open]){overflow:visible}
   body{background:#fff;color:#111;font-size:10pt;line-height:1.5}
   main[data-view=result]{padding:0;margin:0;max-width:none}
   .card{border:0;border-radius:0;padding:0;margin:0;background:#fff;box-shadow:none}
@@ -2436,6 +2448,8 @@ const ICONS = {
   copy:"M9 8h11v13H9zM5 16H4V3h11v1",
   paper:"M5 3h10l4 4v14H5zM14 3v5h5M9 12h6M9 16h6",
   print:"M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11.5h1",
+  share:"M12 14V3m-4 4 4-4 4 4M7 10H4v11h16V10h-3",
+  save:"M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
   ruler:"M3 15L15 3l6 6L9 21zM7 11l2 2M11 7l2 2",
   lock:"M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3M12 14v3",
   close:"M6 6l12 12M6 18L18 6", trash:"M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7",
@@ -4013,17 +4027,8 @@ function customerRows(items){
   return rows;
 }
 
-function renderResult(){
-  const c = currentCase();
-  if(!c){ go({name:"home"}); return; }
-  titleEl.textContent = "見積結果";
-  // 「印刷 / PDFで保存」の既定ファイル名に案件名が入るようにする（/ はファイル名に使えないため置き換える）
-  document.title = (c.name || "手すり工事見積書").trim().replace(/[\/\\:]/g, "－");
-
-  let e;
-  try{ e = buildEstimate(c); }
-  catch(err){ app.innerHTML = `<div class="card"><p class="warn">計算できませんでした: ${esc(err.message)}</p></div>`; return; }
-
+/* 画面・印刷と端末で作るPDFに同じ提出用の内容だけを渡す。原価や社内用メモは持ち込まない。 */
+function estimateDocument(c,e){
   // 区間ごとにまとめる（表紙の集計と、内訳の見出しに使う）
   const groups = [];
   e.items.forEach(i => {
@@ -4036,30 +4041,52 @@ function renderResult(){
     g.amount += i.amount;
   });
   const label = i => "ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ"[i] || String(i+1);
-  const groupName = (g,i) => `${label(i)}. ${esc(g.name)}`;
   const customer = String(c.customer || "").trim();
   const recipient = customer + (customer && !/(様|御中|殿)$/.test(customer) ? " 様" : "");
   const from = c.fixed ? c.fixed.issuer : issuerText();
   const validity = c.fixed ? c.fixed.validity : settings.validity || "発行日から1か月";
   const rate = percent(c.fixed ? c.fixed.taxRate : settings.taxRate);
+  return {
+    name:c.name, date:c.date, recipient, from, validity, rate, note:c.note,
+    subtotal:e.subtotal, tax:e.tax, total:e.total,
+    groups:groups.map((g,i)=>({
+      heading:`${label(i)}. ${g.name || ""}`, amount:g.amount,
+      rows:customerRows(g.items).map(it=>({
+        name:it.name, spec:specText(it), model:it.model, unit:it.unit, qty:it.qty,
+        materialUnit:it.materialUnit, materialAmount:it.materialAmount, note:it.note
+      }))
+    }))
+  };
+}
+
+function renderResult(){
+  const c = currentCase();
+  if(!c){ go({name:"home"}); return; }
+  titleEl.textContent = "見積結果";
+  document.title = estimateFileTitle(c.name);
+
+  let e;
+  try{ e = buildEstimate(c); }
+  catch(err){ app.innerHTML = `<div class="card"><p class="warn">計算できませんでした: ${esc(err.message)}</p></div>`; return; }
+  const doc = estimateDocument(c,e);
+  const {groups,recipient,from,validity,rate} = doc;
   const money = n => n.toLocaleString("ja-JP");
 
-  const coverRows = groups.map((g,i) => `<tr>
-    <td>${groupName(g,i)}</td><td>式</td><td class="num">1</td>
+  const coverRows = groups.map(g => `<tr>
+    <td>${esc(g.heading)}</td><td>式</td><td class="num">1</td>
     <td class="num">${money(g.amount)}</td><td></td></tr>`).join("");
   // 画面と印刷は同じ明細。台帳の工賃は本数・個数を残し、従来分は区間ごとにまとめる。
-  const detailBlocks = groups.map((g,i) => {
-    const rows = customerRows(g.items);
+  const detailBlocks = groups.map(g => {
     return `<section class="card detail-sheet">
       <div class="sheet-heading print-only">工事内訳書<span>${esc(c.name)}　${esc(c.date)}</span></div>
-      <h2>${groupName(g,i)}</h2>
+      <h2>${esc(g.heading)}</h2>
       <table class="detail-table">
         <thead><tr><th>名　称</th><th>規格・品番</th><th>単位</th><th class="num">数量</th>
           <th class="num">単価</th><th class="num">金額</th><th>備考</th></tr></thead>
         <tbody>
-          ${rows.map(it => `<tr>
+          ${g.rows.map(it => `<tr>
             <td>${esc(it.name)}
-              ${specText(it) ? `<div class="item-note">${esc(specText(it))}</div>` : ""}
+              ${it.spec ? `<div class="item-note">${esc(it.spec)}</div>` : ""}
               <span class="compact-only">${it.model ? esc(it.model) + "　" : ""}${esc(it.qty)}${esc(it.unit)} × ${yen(it.materialUnit)}</span>
             </td>
             <td>${esc(it.model)}</td><td>${esc(it.unit)}</td><td class="num">${esc(it.qty)}</td>
@@ -4174,7 +4201,7 @@ function renderResult(){
 
   const reminders = issues.map(x=>x.message);
   if(!c.fixed){
-    if(!customer) reminders.push("宛先が空欄です");
+    if(!recipient) reminders.push("宛先が空欄です");
     if(!settings.company.trim()) reminders.push("会社名・屋号が空欄です");
     if(e.items.some(i=>!isWorkItem(i) && !isMakerItem(i)) &&
        prices.length === DEFAULT_PRICES.length && DEFAULT_PRICES.every(p=>{
@@ -4208,9 +4235,7 @@ function renderResult(){
       }
     };
   });
-  document.getElementById("print").onclick = () => {
-    if(!review || confirm(`${review}\n\n未確認のまま印刷に進みますか？`)) window.print();
-  };
+  document.getElementById("print").onclick = () => openEstimateOutput(doc,review);
   if(c.fixed){
     document.getElementById("delcase").onclick = () => deleteCase(c);
   }else{
@@ -4228,6 +4253,344 @@ function renderResult(){
     homeFilter.status = "all"; homeFilter.query = "";
     if(replaceCases([...cases,copy])) go({name:"edit",id:copy.id});
   };
+}
+
+/* ---------- 印刷・PDF保存 ---------- */
+function estimateFileTitle(name){
+  const title = String(name || "").trim().replace(/[\/\\:*?"<>|\u0000-\u001f]/g,"－").replace(/^\.+|\.+$/g,"");
+  return Array.from(title).slice(0,60).join("") || "手すり工事見積書";
+}
+
+// PDFの単位はポイント。用紙の端から約14mm空け、長い明細では区間名と列見出しを繰り返す。
+const PDF_A4 = {width:595.28,height:841.89,scale:3};
+function estimatePages(doc,measure){
+  const left = 40, width = 515, bottom = 795, step = 13;
+  const pages = [], money = n=>n.toLocaleString("ja-JP");
+  let page, y;
+  function newPage(){
+    page = [];
+    pages.push(page);
+    y = 42;
+  }
+  function text(value,x,top,w,size=9.5,align="left",bold=false){
+    if(value != null && value !== "") page.push({value:String(value),x,y:top,w,size,align,bold});
+  }
+  function frame(x,top,w,h,shade=false){
+    page.push({x,y:top,w,h,shade});
+  }
+  function wrap(value,w,size,bold=false){
+    const lines = [];
+    for(const part of String(value ?? "").split(/\r\n?|\n/)){
+      // 品番や「600×600mm」の途中、閉じ括弧の直前で改行しない。
+      if(measure(part,size,bold)<=w*1.05){ lines.push(part); continue; }
+      let line = "";
+      const add = word=>{
+        if(line && measure(line+word,size,bold)>w){
+          lines.push(line.trimEnd());
+          line = "";
+        }
+        if(line || word.trim()) line += word;
+      };
+      for(const word of part.match(/[（「(]?(?:[A-Za-z0-9.#_=×φ-]+|.)[、。）」)ー]*/gu) || []){
+        if(measure(word,size,bold)>w) for(const ch of word) add(ch);
+        else add(word);
+      }
+      lines.push(line);
+    }
+    return lines;
+  }
+  function heading(title){
+    text(title,left,y,width,15,"left",true);
+    text([doc.name,doc.date].filter(Boolean).join("　"),left+150,y+5,width-150,9,"right");
+    frame(left,y+24,width,0);
+    y += 40;
+  }
+  // 文字列を折り返し、数量と金額は1行で右寄せする。規格は名称の下に小さく載せる。
+  function row(widths,values,{numbers=[],shade=false,bold=shade,spec="",small=[],reserve=0,first=false,more}={}){
+    const cells = values.map((v,i)=>{
+      const size = small.includes(i) ? 8 : 9.5, number = numbers.includes(i);
+      const lines = number ? [v] : wrap(v,widths[i]-10,size,bold);
+      const content = lines.map(value=>({value,size}));
+      if(!i && spec) for(const value of wrap(spec,widths[i]-10,8)) content.push({value,size:8});
+      return {content,align:number ? "right" : shade ? "center" : "left"};
+    });
+    const count = Math.max(...cells.map(c=>c.content.length));
+    // 見出し直後の行が1ページより大きくても、見出しだけの用紙を残さない。
+    if(!first && y+count*step+12+reserve>bottom && more) more();
+    for(let offset=0;offset<count;){
+      const fit = Math.floor((bottom-y-12)/step);
+      if(fit<1) throw new Error("帳票の見出しが長すぎます");
+      let n = Math.min(fit,count-offset);
+      if(n>1 && n===count-offset && y+n*step+12+reserve>bottom) n--;
+      const h = n*step+12;
+      let x = left + width - widths.reduce((a,b)=>a+b,0);
+      cells.forEach(({content,align},i)=>{
+        const w = widths[i];
+        frame(x,y,w,h,shade);
+        content.slice(offset,offset+n).forEach(({value,size},j)=>text(value,x+5,y+6+j*step,w-10,size,align,bold));
+        x += w;
+      });
+      y += h;
+      offset += n;
+      if(offset<count) more();
+    }
+  }
+
+  const nextCover = ()=>{ newPage(); heading("御見積書（続き）"); };
+  newPage();
+  text("御　見　積　書",left,y,width,21,"center",true);
+  frame(left,y+32,width,0);
+  y += 52;
+  const recipient = wrap(doc.recipient,252,14,true);
+  const issuer = wrap(doc.from,210,9);
+  const h = Math.max(recipient.length*20+14,issuer.length*14+16);
+  if(y+h+80>bottom){
+    row([260,255],[doc.recipient,doc.from],{first:true,more:nextCover});
+  }else{
+    if(doc.recipient){
+      recipient.forEach((s,i)=>text(s,left+4,y+7+i*20,252,14,"left",true));
+      frame(left,y+12+recipient.length*20,260,0);
+    }
+    if(doc.from){
+      frame(left+285,y,230,h);
+      issuer.forEach((s,i)=>text(s,left+295,y+8+i*14,210,9));
+    }
+    y += h;
+  }
+  if(y+80>bottom) nextCover();
+  y += 18;
+  frame(left,y,width,45);
+  frame(left+2,y+2,width-4,41);
+  text("税込御見積金額",left+15,y+15,125,11,"left",true);
+  text(yen(doc.total),left+145,y+10,width-160,18,"right",true);
+  y += 62;
+  const facts = [68,203,66,178];
+  row(facts,["工事件名",doc.name,"見積日",doc.date],{more:nextCover});
+  row(facts,["工事期間",PERIOD,"有効期限",doc.validity],{more:nextCover});
+  y += 18;
+  const cover = [208,46,46,108,107];
+  const coverHead = ()=>row(cover,["名　称","単位","数量","金額（円）","備考"],{shade:true});
+  if(y+50>bottom) nextCover();
+  coverHead();
+  doc.groups.forEach((g,i)=>row(cover,[g.heading,"式",1,money(g.amount),""],{
+    numbers:[2,3],first:i===0,reserve:i===doc.groups.length-1 ? 92 : 0,more:()=>{ nextCover(); coverHead(); }
+  }));
+  if(y+92>bottom) nextCover();
+  y += 16;
+  row([134,120],["小計（税抜）",money(doc.subtotal)],{numbers:[1]});
+  row([134,120],[`消費税（${doc.rate}%）`,money(doc.tax)],{numbers:[1]});
+  row([134,120],["合計（税込）",money(doc.total)],{numbers:[1],shade:true});
+  if(doc.note){
+    y += 18;
+    row([48,467],["備考",doc.note],{more:nextCover});
+  }
+
+  const detail = [132,97,36,34,54,67,95];
+  for(const g of doc.groups){
+    const start = ()=>{
+      newPage();
+      heading("工事内訳書");
+      text(g.heading,left,y,width,12,"left",true);
+      y += 28;
+      row(detail,["名　称","規格・品番","単位","数量","単価","金額","備考"],{shade:true});
+    };
+    start();
+    g.rows.forEach((it,i)=>row(detail,[it.name,it.model,it.unit,it.qty,money(it.materialUnit),money(it.materialAmount),it.note],{
+      spec:it.spec,small:[1,2,6],numbers:[3,4,5],first:i===0,reserve:i===g.rows.length-1 ? 25 : 0,more:start
+    }));
+    row([353,67,95],["区間合計（税抜）",money(g.amount),""],{numbers:[0,1],shade:true});
+  }
+  pages.forEach((p,i)=>{
+    page = p;
+    text(`${i+1} / ${pages.length}`,left,812,width,9,"center");
+  });
+  return pages;
+}
+
+// 端末にある日本語フォントで1枚ずつ描く。白黒8ビットを可逆圧縮し、古いブラウザではJPEGにする。
+async function pdfPageImage(canvas,ctx){
+  if(typeof CompressionStream === "function"){
+    const rgba = ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    const gray = new Uint8Array(rgba.length/4);
+    for(let i=0;i<gray.length;i++) gray[i] = rgba[4*i];
+    const stream = new Blob([gray]).stream().pipeThrough(new CompressionStream("deflate"));
+    return {data:await new Response(stream).blob(),color:"DeviceGray",filter:"FlateDecode"};
+  }
+  // 画面更新の少ない状態で toBlob のコールバックが止まるブラウザがある。
+  // 旧環境でも1ページごとに操作を受け付け、画像の変換自体は同期的に完了させる。
+  await new Promise(resolve=>setTimeout(resolve,0));
+  const jpeg = canvas.toDataURL("image/jpeg",.96);
+  if(!jpeg.startsWith("data:image/jpeg;base64,")) throw new Error("用紙の画像を作れません");
+  const bytes = atob(jpeg.split(",")[1]);
+  const data = new Blob([Uint8Array.from(bytes,ch=>ch.charCodeAt(0))]);
+  return {data,color:"DeviceRGB",filter:"DCTDecode"};
+}
+
+// ページごとに描画命令と画像を1個ずつ格納する。相互参照の位置は文字数ではなくバイト数で数える。
+function pagesToPdf(images,w,h){
+  const {width,height} = PDF_A4;
+  const parts = [], offsets = [0], encoder = new TextEncoder();
+  let pos = 0;
+  function put(value){
+    const part = typeof value === "string" ? encoder.encode(value) : value;
+    parts.push(part);
+    pos += part.size ?? part.byteLength;
+  }
+  function object(body,stream){
+    const id = offsets.length;
+    offsets.push(pos);
+    put(`${id} 0 obj\n<< ${body}`);
+    if(stream){
+      put(` /Length ${stream.size} >>\nstream\n`);
+      put(stream);
+      put("\nendstream");
+    }else put(" >>");
+    put("\nendobj\n");
+  }
+  put("%PDF-1.4\n");
+  put(new Uint8Array([37,255,255,255,255,10]));
+  object("/Type /Catalog /Pages 2 0 R");
+  object(`/Type /Pages /Count ${images.length} /Kids [${images.map((_,i)=>`${3+3*i} 0 R`).join(" ")}]`);
+  const draw = new Blob([`q\n${width} 0 0 ${height} 0 0 cm\n/Sheet Do\nQ`]);
+  for(const {data,color,filter} of images){
+    const id = offsets.length;
+    object(`/Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}]
+      /Resources << /XObject << /Sheet ${id+2} 0 R >> >> /Contents ${id+1} 0 R`);
+    object("",draw);
+    object(`/Type /XObject /Subtype /Image /Width ${w} /Height ${h}
+      /ColorSpace /${color} /BitsPerComponent 8 /Filter /${filter}`,data);
+  }
+  const xref = pos;
+  put(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);
+  for(const start of offsets.slice(1)) put(String(start).padStart(10,"0")+" 00000 n \n");
+  put(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts,{type:"application/pdf"});
+}
+
+async function estimatePdf(doc,active){
+  // 先に選択画面を表示する。閉じたら残りのページは作らない。
+  await new Promise(resolve=>requestAnimationFrame(resolve));
+  if(!active()) return;
+  const {width,height,scale} = PDF_A4;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(width*scale);
+  canvas.height = Math.round(height*scale);
+  const ctx = canvas.getContext("2d",{alpha:false,willReadFrequently:true});
+  const font = (size,bold)=>`${bold ? 700 : 400} ${size}px "Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif`;
+  try{
+    ctx.scale(canvas.width/width,canvas.height/height);
+    ctx.textBaseline = "middle";
+    ctx.strokeStyle = "#444";
+    ctx.lineWidth = .65;
+    const pages = estimatePages(doc,(s,size,bold)=>{
+      ctx.font = font(size,bold);
+      return ctx.measureText(s).width;
+    });
+    const images = [];
+    for(const page of pages){
+      if(!active()) return;
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0,0,width,height);
+      for(const op of page){
+        if(op.value !== undefined){
+          ctx.font = font(op.size,op.bold);
+          ctx.textAlign = op.align;
+          ctx.fillStyle = "#111";
+          const x = op.x+(op.align==="right" ? op.w : op.align==="center" ? op.w/2 : 0);
+          ctx.fillText(op.value,x,op.y+op.size*.62,op.w);
+        }else{
+          if(op.shade){
+            ctx.fillStyle = "#eee";
+            ctx.fillRect(op.x,op.y,op.w,op.h);
+          }
+          ctx.strokeRect(op.x,op.y,op.w,op.h);
+        }
+      }
+      images.push(await pdfPageImage(canvas,ctx));
+    }
+    return {pdf:pagesToPdf(images,canvas.width,canvas.height),pages:pages.length};
+  }finally{ canvas.width = canvas.height = 0; }
+}
+
+async function openEstimateOutput(doc,review){
+  const box = document.createElement("dialog");
+  box.className = "picker output no-print";
+  box.setAttribute("aria-label","印刷・PDF保存");
+  const filename = estimateFileTitle(doc.name)+".pdf";
+  // iPhoneのホーム画面版ではダウンロード指定でも最初にPDFのプレビューが開く。
+  const preview = navigator.standalone === true;
+  const alternate = preview ? "「PDFを開く」を押し、画面下の共有ボタンから保存できます。" : "「PDFを保存」をお試しください。";
+  box.innerHTML = `<div class="picker-inner">
+    <div class="picker-head">印刷・PDF保存<button type="button" class="picker-close">閉じる</button></div>
+    <div class="picker-body">
+      <div class="output-file">${icon("paper")}<div><b>${esc(filename)}</b>
+        <div class="note">税込 ${yen(doc.total)}　<span data-pages>A4 縦</span></div></div></div>
+      ${review ? `<div class="output-check"><b>提出前にご確認ください</b>\n${esc(review)}</div>` : ""}
+      <button class="btn" id="pdf-share" hidden>${icon("share")}PDFを共有・保存</button>
+      <p class="note" role="status">PDFを準備しています…</p>
+      <div class="row">
+        <a class="btn" id="pdf-save" hidden>${preview ? icon("paper")+"PDFを開く" : icon("save")+"PDFを保存"}</a>
+        <button class="btn sub" id="print-open">${icon("print")}印刷画面を開く</button>
+      </div>
+    </div></div>`;
+  const share = box.querySelector("#pdf-share");
+  const save = box.querySelector("#pdf-save");
+  const print = box.querySelector("#print-open");
+  const status = box.querySelector("[role=status]");
+  let url, downloading = false;
+  box.onclose = () => {
+    box.remove();
+    if(url) setTimeout(()=>URL.revokeObjectURL(url),downloading ? 60000 : 0);
+  };
+  box.onclick = e => { if(e.target === box || e.target.closest(".picker-close")) box.close(); };
+  // ホーム画面版では print() が無反応のことがある。印刷中も保存の選択肢は残しておく。
+  print.onclick = () => {
+    if(url) status.textContent = share.hidden
+      ? "印刷画面が開かないときは、保存したPDFを開いて印刷してください。"
+      : "印刷画面が開かないときは「PDFを共有・保存」から「プリント」を選んでください。";
+    try{ window.print(); }
+    catch{ print.disabled = true; status.textContent = "印刷画面を開けません。PDFから印刷してください。"; }
+  };
+  document.body.appendChild(box);
+  box.showModal();
+  try{
+    const result = await estimatePdf(doc,()=>box.open);
+    if(!box.open) return;
+    box.querySelector("[data-pages]").textContent = `A4 縦・全${result.pages}ページ`;
+    url = URL.createObjectURL(result.pdf);
+    save.href = url;
+    save.download = filename;
+    save.onclick = () => { downloading = true; };
+    save.hidden = false;
+    let data;
+    // iPhoneではタップの直後に共有を呼ぶ必要があるので、PDFを作り終えてからボタンを出す。
+    try{
+      data = {files:[new File([result.pdf],filename,{type:"application/pdf"})]};
+      share.hidden = !(navigator.share && navigator.canShare?.(data));
+    }
+    catch{ share.hidden = true; }
+    if(share.hidden){
+      status.textContent = preview ? alternate : "印刷画面が開かないときは、保存したPDFから印刷できます。";
+      return;
+    }
+    save.classList.add("sub");
+    const guide = "共有画面で「ファイルに保存」または「プリント」を選べます。";
+    status.textContent = guide;
+    share.onclick = async () => {
+      share.disabled = true;
+      status.textContent = guide;
+      try{ await navigator.share(data); }
+      catch(err){
+        status.textContent = err.name === "AbortError" ? "共有をキャンセルしました。" :
+          "共有画面を開けませんでした。"+alternate;
+      }finally{ share.disabled = false; }
+    };
+  }catch{
+    if(box.open){
+      status.classList.add("warn");
+      status.textContent = "PDFを作れませんでした。閉じて再度お試しいただくか、印刷画面から保存してください。";
+    }
+  }
 }
 
 /* ---------- 書き出し・読み込み ---------- */
