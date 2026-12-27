@@ -402,6 +402,8 @@ main[data-view=edit],main[data-view=result]{padding-bottom:calc(104px + env(safe
 .maker-totals{justify-content:space-between;align-items:center;flex-wrap:wrap;margin:8px 0}
 .maker-totals .note,.maker-totals label{margin:0}
 .maker-totals label{font-size:13px}
+.maker-counts{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:12px 0 0}
+.maker-counts b{color:var(--accent)}
 .maker-entry .sku{color:var(--accent);font-weight:600;font-size:13px}
 .bath-heading{display:flex;justify-content:space-between;gap:6px;align-items:center;margin-top:8px;font-size:14px}
 .sample-head{display:flex;gap:10px;align-items:center}
@@ -4188,7 +4190,53 @@ function startExport(){
   exportData().catch(() => alert("書き出せませんでした。写真の保存領域と空き容量を確認してください。"));
 }
 
-function readBackup(text){
+// 商品台帳は価格と見本写真だけを渡す。入力済みの0円も保護する。
+function readMakerData(data,replaceCosts){
+  const known = code => MAKER_BOOK.has(code);
+  const table = values => record(values) && Object.keys(values).length > 0 && validRates(values,known);
+  const {version,lists,costs,samples:photos} = data;
+  if(![1,2].includes(version)) throw new Error("商品台帳のファイルの版を確認してください。");
+  if(version === 1 && costs !== undefined) throw new Error("仕入価格には第2版の商品台帳を使ってください。");
+  if(version === 2 && Object.keys(data).some(k=>!["type","version","asOf","lists","costs","samples"].includes(k))){
+    throw new Error("商品台帳には定価・仕入価格・メーカー写真だけを入れてください。");
+  }
+  if((version === 1 || lists !== undefined) && (!table(lists) || !Object.values(lists).every(n=>n>0))){
+    throw new Error("メーカー定価の品番と税抜金額を確認してください。");
+  }
+  if(version === 2 && !table(costs)) throw new Error("仕入価格の品番と税抜金額を確認してください。");
+  if(photos !== undefined && (!lists || !validSamples(photos) ||
+     photos.some(p=>p.models.some(m=>!Object.hasOwn(lists,m))))){
+    throw new Error("メーカー写真と対象の品番を確認してください。");
+  }
+  const values = lists ? {makerLists:lists} : {};
+  const names = lists ? [`メーカー定価${Object.keys(lists).length}件`] : [];
+  const notes = [];
+  if(costs){
+    let added=0, changed=0, kept=0, same=0;
+    const updates = {};
+    for(const [model,cost] of Object.entries(costs)){
+      const old = settings.makerCosts?.[model];
+      if(old === cost){ same++; continue; }
+      if(old != null && !replaceCosts){ kept++; continue; }
+      if(old == null) added++;
+      else changed++;
+      updates[model] = cost;
+    }
+    if(added || changed) values.makerCosts = updates;
+    names.push(`仕入価格${Object.keys(costs).length}件`);
+    notes.push(`仕入価格　追加${added}件・変更${changed}件`);
+    if(same) notes.push(`同じ金額 ${same}件`);
+    if(kept) notes.push(`入力済みの金額を優先 ${kept}件。変更する場合は商品台帳で「入力済みの仕入価格も更新する」を選んでください。`);
+  }
+  if(photos?.length) names.push(`メーカー写真${photos.length}点`);
+  const result = notes.join("\n");
+  if(lists) notes.push("同じ品番の定価を更新し、作成中の見積に反映します。");
+  else notes.push("定価・提示単価は変わりません。");
+  notes.push(`${costs ? "" : "仕入価格・"}施工費・確定額・手元の写真は変わりません。`);
+  return {type:data.type,prices:[],settings:values,samples:photos,summary:names.join("・"),notice:notes.join("\n"),result};
+}
+
+function readBackup(text,replaceCosts=false){
   let data;
   try{
     data = JSON.parse(text,(key,value) => {
@@ -4196,18 +4244,7 @@ function readBackup(text){
       return value;
     });
   }catch(e){ throw new Error("このアプリの書き出しファイルを選んでください。"); }
-  // 商品台帳専用。引っ越し用の見積・設定・仕入価格や現場写真は受け取らない。
-  if(data?.type === "tesuri-maker-list"){
-    if(data.version !== 1 || !record(data.lists) || !Object.keys(data.lists).length ||
-       !validRates(data.lists,code=>MAKER_BOOK.has(code)) || !Object.values(data.lists).every(n=>n>0)){
-      throw new Error("メーカー定価の品番と税抜金額を確認してください。");
-    }
-    if(data.samples !== undefined && (!validSamples(data.samples) ||
-       data.samples.some(p=>p.models.some(m=>!Object.hasOwn(data.lists,m))))){
-      throw new Error("メーカー写真と対象の品番を確認してください。");
-    }
-    return {type:data.type,prices:[],settings:{makerLists:data.lists},samples:data.samples};
-  }
+  if(data?.type === "tesuri-maker-list") return readMakerData(data,replaceCosts);
   const listOf = (v,valid) => Array.isArray(v) && v.every(valid);
   if(!record(data) || data.type !== "tesuri-data" || ![undefined,1,2,3].includes(data.version) ||
      (data.version === 3 && (!record(data.settings?.makerLists) || !Array.isArray(data.cases))) ||
@@ -4292,7 +4329,7 @@ async function checkSamples(list){
   }
 }
 
-async function importData(file, makerOnly=false){
+async function importData(file, makerOnly=false, replaceCosts=false){
   if(pending.size || storageConflict || unreadable.size){
     alert("端末の保存状態を確認してから読み込んでください。");
     return;
@@ -4300,7 +4337,7 @@ async function importData(file, makerOnly=false){
   if(photoBusy){ alert("写真の保存中です。完了後にもう一度お試しください。"); return; }
   const wait = beginPhotoTask("データを確認しています…");
   try{
-    const data = readBackup(await file.text());
+    const data = readBackup(await file.text(),makerOnly && replaceCosts);
     if(makerOnly && data.type !== "tesuri-maker-list"){
       throw new Error("商品台帳用のファイルを選んでください。見積の控えは「データを読み込む」から読み込めます。");
     }
@@ -4308,9 +4345,13 @@ async function importData(file, makerOnly=false){
     const photoCount = data.samples?.length || 0;
     const sampleText = photoCount ? `・メーカー写真${photoCount}点` : "";
     const names = [`単価${data.prices.length}件`,data.settings ? "設定" : "",data.images ? `商品画像${Object.keys(data.images).length}件` : ""].filter(Boolean);
-    const makerCount = data.type === "tesuri-maker-list" ? Object.keys(data.settings.makerLists).length : 0;
-    const question = makerCount
-      ? `メーカー定価${makerCount}件${sampleText}を読み込みますか？\n台帳の同じ品番の定価を更新し、作成中の見積に反映します。仕入価格・施工費・確定額・手元の写真は変わりません。`
+    const isMaker = data.type === "tesuri-maker-list";
+    if(isMaker && !Object.keys(data.settings).length){
+      alert(`${data.summary}を確認しました。変更はありません。\n${data.notice}`);
+      return;
+    }
+    const question = isMaker
+      ? `${data.summary}を読み込みますか？\n${data.notice}`
       : `${names.join("・")}${sampleText}を読み込みますか？\n同じ品目や設定は上書きされ、作成中の見積に反映されます。確定済みの金額は変わりません。${count ? "\n見積を追加するかは次の画面で選べます。" : ""}`;
     if(!confirm(question)) return;
     if(photoCount){
@@ -4325,7 +4366,7 @@ async function importData(file, makerOnly=false){
     else await applyImport(plan);
     if(plan.added){ homeFilter.status="all"; homeFilter.query=""; }
     render();
-    alert(makerCount ? `メーカー定価${makerCount}件${sampleText}を読み込みました。提示単価は定価の80％です。` :
+    alert(isMaker ? `${data.summary}を読み込みました。\n${data.result}`.trim() :
       `読み込みました。単価${data.prices.length}件、見積${plan.added}件、現場写真${plan.records.length}枚。`);
   }catch(e){
     alert("読み込みを中止しました。" + (e.message || "空き容量とファイルを確認してください。"));
@@ -4661,10 +4702,16 @@ function makerSettingsHtml(){
   }).join("");
   return fold("makers","商品台帳",`
     <p class="note">TOTO インテリア・バー／マツ六 フリーRレール<br>提示単価は税抜定価の80％。仕入価格は社内用で、見積書には印刷しません。</p>
-    <button id="read-lists" class="btn sub">定価・商品写真を読み込む</button>
+    <div class="maker-counts">
+      <span>定価 <b id="listed-count"></b>／${all.length}件</span>
+      <span>仕入価格 <b id="cost-count"></b>／${all.length}件</span>
+      <span>メーカー写真 <b>${samples.length}</b>点</span>
+    </div>
+    <label id="replace-costs-row" hidden><input type="checkbox" id="replace-costs">入力済みの仕入価格も更新する</label>
+    <button id="read-lists" class="btn sub">定価・写真・仕入価格を読み込む</button>
     <input type="file" id="maker-file" accept=".json,application/json" hidden>
-    <p class="note">定価 <span id="listed-count">${all.filter(p=>makerPrice(p.model).list).length}</span>／${all.length}品番　メーカー写真 ${samples.length}点<br>
-      ${samples.length ? "写真は代表例です。タップして拡大できます。" : "AirDropで受け取った商品台帳用のファイルを選びます。"}</p>
+    <p class="note">AirDropで受け取った商品台帳のファイルを選びます。仕入価格だけでも読み込めます。
+      ${samples.length ? "写真は代表例です。タップして拡大できます。" : ""}</p>
     ${fold("maker-costs","仕入価格をまとめて入力",`
       <div class="note">ExcelのA列（品番）とB列（税抜仕入価格）を一緒にコピーします。空欄の仕入価格は変更しません。</div>
       <label>品番と仕入価格を貼り付ける<textarea id="maker-costs" rows="3" autocorrect="off" spellcheck="false"></textarea></label>
@@ -4696,9 +4743,20 @@ function renderMakerSettings(){
   const saveSettings = () => save(KEY_SETTINGS,settings);
   bindWork(app.querySelector('[data-fold="work"]'),settings,saveSettings);
   const file = document.getElementById("maker-file");
+  const replace = document.getElementById("replace-costs");
+  const counts = () => {
+    const models = [...MAKER_BOOK.keys()];
+    const entered = models.filter(k=>settings.makerCosts?.[k] != null).length;
+    document.getElementById("listed-count").textContent = models.filter(k=>makerPrice(k).list).length;
+    document.getElementById("cost-count").textContent = entered;
+    document.getElementById("replace-costs-row").hidden = !entered;
+    if(!entered) replace.checked = false;
+  };
+  counts();
   document.getElementById("read-lists").onclick = () => file.click();
   file.onchange = () => {
-    if(file.files[0]) importData(file.files[0],true);
+    if(file.files[0]) importData(file.files[0],true,replace.checked);
+    replace.checked = false;
     file.value = "";
   };
   const filter = (limit=20) => {
@@ -4731,7 +4789,7 @@ function renderMakerSettings(){
       bindYen(el,settings,el.dataset.makerKey,model,()=>{
         const p = makerPrice(model);
         row.querySelector("output").textContent = p.list ? yen(p.material) : "未入力";
-        document.getElementById("listed-count").textContent = [...MAKER_BOOK.keys()].filter(k=>makerPrice(k).list).length;
+        counts();
         saveSettings();
       });
       if(el.dataset.makerKey === "makerLists") el.addEventListener("blur",()=>{
@@ -4751,6 +4809,7 @@ function renderMakerSettings(){
       settings.makerCosts = makerCosts;
       storageNotice();
       field.value = "";
+      counts();
       filter();
       alert(`仕入価格${codes.length}件を保存しました。`);
     }catch(e){ alert(e.message); }
