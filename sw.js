@@ -1,7 +1,7 @@
 /* 手すり見積アプリをオフラインでも開けるようにする仕組み。
    電波の悪い現場を想定し、通信を少しだけ待って、ダメなら端末内の控えを出す。 */
 
-const CACHE = "tesuri-v15";
+const CACHE = "tesuri-v16";
 const ASSETS = [
   "./",
   "./index.html",

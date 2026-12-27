@@ -3043,6 +3043,7 @@ function renderEdit(){
           <select data-f="mount">${BATH_SPEC.mounts.map(m=>`<option value="${m.key}">${m.key}</option>`).join("")}</select>
         </div>
         <div class="note">取付箇所は本数から自動計算します。合計を手入力した場合はその数を使います。空欄で自動に戻ります。</div>
+        <div class="note">見積書では、浴室の全区間の施工費を「取付費 1式」にまとめます。</div>
         <div data-bath-work></div>
       </div>
 
@@ -4014,45 +4015,45 @@ function renderResultPhotos(c){
 }
 
 /* 提出用だけで取付費をまとめる。各行で端数を処理済みの工賃を足し、再計算しない。 */
-function customerRows(items,places){
+function customerRows(items,combined){
   const rows = [], notes = [];
   let labor = 0;
   for(const item of items){
-    const place = places?.get(item.section);
+    const place = combined?.places.get(item.section);
     const withPlace = note => [place,note].filter(Boolean).join("　");
-    if(Object.hasOwn(OUTDOOR_WORK,workKey(item))){
-      labor += item.laborAmount;
-      // 下地・工法の手入力は残し、手すりの番号しかない備考は省く。
-      const note = (item.note || "").replace(/^\d+本目\s+/,"").trim();
+    labor += item.laborAmount;
+    if(isWorkItem(item)){
+      // 手入力した下地・工法は残し、屋外の自動の「○本目」だけを取り除く。
+      let note = item.note || "";
+      if(Object.hasOwn(OUTDOOR_WORK,workKey(item))) note = note.replace(/^\d+本目\s+/,"");
+      note = note.trim();
       if(item.laborAmount && note) notes.push(withPlace(note));
       continue;
     }
-    if(isWorkItem(item)){
-      if(item.laborAmount) rows.push({...item,materialUnit:item.laborUnit,materialAmount:item.laborAmount});
-      continue;
-    }
-    labor += item.laborAmount;
-    const bathMount = BATH_SPEC.mounts.some(m=>m.code === item.code);
-    if(!item.materialAmount && item.laborAmount){
-      if(item.note && (item.code === "GB-C" || bathMount)) notes.push(item.note);
+    // 従来の浴室の取付部材は材料費だけを残し、工賃用に付けた箇所数を備考に重ねない。
+    const bathMount = BATH_SPEC.mounts.find(m=>m.code === item.code);
+    const note = bathMount && item.note === `${bathMount.key} ／ 取付${item.qty}箇所` ? "" : item.note;
+    if(!item.materialAmount && (item.laborAmount || bathMount)){
+      if(note && (item.code === "GB-C" || bathMount)) notes.push(withPlace(note));
       continue;
     }
     const name = bathMount && item.name === "浴室手すり取付" ? "浴室手すり用取付部材" : item.name;
-    rows.push({...item,name,note:withPlace(item.note)});
+    rows.push({...item,name,note:withPlace(note)});
   }
-  if(labor) rows.push({name:"取付費",spec:places ? "屋外手すり全体" : "",unit:"式",qty:1,
+  if(labor) rows.push({name:"取付費",spec:combined ? combined.type+"手すり全体" : "",unit:"式",qty:1,
     materialUnit:labor,materialAmount:labor,note:[...new Set(notes)].join(" ／ ")});
   return rows;
 }
 
 /* 画面・印刷と端末で作るPDFに同じ提出用の内容だけを渡す。原価や社内用メモは持ち込まない。 */
 function estimateDocument(c,e){
-  // 屋外は全区間を1つにまとめ、全体の工賃が特定の場所の費用に見えないようにする。
+  // 浴室と屋外はそれぞれ全区間をまとめ、木製は区間ごとに出す。
   const groups = new Map();
   for(const item of e.items){
     const code = c.sections[item.section].specCode || settings.defaultSpec;
-    const key = code === OUT_SPEC.code ? "outdoor" : item.section;
-    if(!groups.has(key)) groups.set(key,{name:item.group,places:new Map(),items:[],amount:0});
+    const type = code === BATH_SPEC.code ? "浴室" : code === OUT_SPEC.code ? "屋外" : "";
+    const key = type || item.section;
+    if(!groups.has(key)) groups.set(key,{type,name:item.group,places:new Map(),items:[],amount:0});
     const g = groups.get(key);
     if(!g.places.has(item.section)) g.places.set(item.section,`${g.places.size+1}. ${item.group || "（場所未記入）"}`);
     g.items.push(item);
@@ -4067,13 +4068,13 @@ function estimateDocument(c,e){
   return {
     name:c.name, date:c.date, recipient, from, validity, rate, note:c.note,
     subtotal:e.subtotal, tax:e.tax, total:e.total,
-    groups:Array.from(groups,([key,g],i)=>{
+    groups:Array.from(groups.values(),(g,i)=>{
       const combined = g.places.size>1;
-      const name = combined ? `屋外手すり（${g.places.size}区間）` : g.name;
+      const name = combined ? `${g.type}手すり（${g.places.size}区間）` : g.name;
       return {
-        heading:`${label(i)}. ${name || ""}`, amount:g.amount, outdoor:key==="outdoor",
-        subtotalLabel:combined ? "屋外合計（税抜）" : "区間合計（税抜）",
-        rows:customerRows(g.items,combined ? g.places : null).map(it=>({
+        heading:`${label(i)}. ${name || ""}`, amount:g.amount, byType:!!g.type,
+        subtotalLabel:combined ? g.type+"合計（税抜）" : "区間合計（税抜）",
+        rows:customerRows(g.items,combined ? g : null).map(it=>({
           name:it.name, spec:specText(it), model:it.model, unit:it.unit, qty:it.qty,
           materialUnit:it.materialUnit, materialAmount:it.materialAmount, note:it.note
         }))
@@ -4110,7 +4111,7 @@ function renderResult(){
           ${g.rows.map(it => `<tr>
             <td>${esc(it.name)}
               ${it.spec ? `<div class="item-note">${esc(it.spec)}</div>` : ""}
-              <span class="compact-only">${it.model ? esc(it.model) + "　" : ""}${esc(it.qty)}${esc(it.unit)}${g.outdoor && it.unit === "式" && it.qty === 1 ? "" : " × " + yen(it.materialUnit)}</span>
+              <span class="compact-only">${it.model ? esc(it.model) + "　" : ""}${esc(it.qty)}${esc(it.unit)}${g.byType && it.unit === "式" && it.qty === 1 ? "" : " × " + yen(it.materialUnit)}</span>
             </td>
             <td>${esc(it.model)}</td><td>${esc(it.unit)}</td><td class="num">${esc(it.qty)}</td>
             <td class="num">${money(it.materialUnit)}</td><td class="num">${money(it.materialAmount)}</td>
