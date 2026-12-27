@@ -268,9 +268,19 @@ dialog.busy::backdrop{background:rgba(10,29,55,.45)}
 .brkrow{display:flex;align-items:center;gap:8px;margin-top:6px}
 .brkrow select{flex:1;min-width:0;padding:8px}
 .brkrow .brk-qty{width:70px;flex:none;padding:8px;text-align:right}
-.endrow{display:flex;align-items:center;gap:8px;margin-top:6px}
-.endrow .endlabel{flex:0 0 33%;font-size:13px;color:var(--muted)}
-.endrow select{flex:1;min-width:0;padding:8px}
+.end-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;font-size:14px;font-weight:600}
+.end-head span{font-size:13px;color:var(--accent)}
+.endrow{display:flex;align-items:center;gap:8px;margin-top:7px}
+.endrow .pick-btn{min-height:54px;padding:7px 10px;background:var(--subtle)}
+.endrow .pick-btn .icon{color:var(--muted)}
+.endrow .endlabel{display:block;font-size:12px;color:var(--muted)}
+.endlabel b{color:var(--accent);white-space:nowrap}
+.endrow .end-action{min-height:46px;min-width:56px;color:var(--accent);background:var(--card);
+  border:1px solid var(--edge);border-radius:9px;font-size:14px;font-weight:600}
+.endrow.omitted .pick-btn{border-style:dashed;background:var(--card);color:var(--muted)}
+.endrow.omitted .end-action{background:var(--soft);border-color:var(--soft)}
+.endrow.omitted .connection{color:var(--ok);font-weight:600}
+[data-endrows] .btn{margin:8px 0 0;padding:9px;font-size:14px}
 .run{border-left:3px solid var(--line);padding-left:10px;margin-top:10px}
 /* 見積一覧 */
 .welcome-main{text-align:center;padding:22px 20px}
@@ -1096,7 +1106,15 @@ const END_NONE = "none";
 function endSlots(sec, spec){
   const shape = sec.shape || "横";
   const slots = [];
-  const add = (part, side, label) => slots.push({ key:`${part}:${side}`, part, side, label });
+  const add = (part, side, label, run) => {
+    const key = `${part}:${side}`, form = run?.shape || shape;
+    const capOnly = !!run && !run.split;
+    // 同じ始点でも、T字で外した金具は別の形状では外さない。
+    const omitId = capOnly ? null : `${key}/${form}`;
+    const omitted = !!omitId && !!sec.omittedEnds?.includes(omitId);
+    const tee = !capOnly && form === "T字" && side === 0 && part === (run ? String(run.index) : 0);
+    slots.push({key,part,side,label,capOnly,omitId,omitted,tee,runIndex:run?.index});
+  };
 
   if(spec.mode === "outdoor"){
     const runs = outRuns(sec);
@@ -1106,7 +1124,7 @@ function endSlots(sec, spec){
         leg.sides.forEach((side,i) => {
           if(!side) return;
           const label = name + (r.bent ? leg.label+" " : "") + side;
-          slots.push({key:`${leg.id}:${i}`,part:leg.id,side:i,label,capOnly:!r.split});
+          add(leg.id,i,label,r);
         });
       }
     });
@@ -1133,6 +1151,16 @@ function endSlots(sec, spec){
   add(0, 0, `${name} ${shape === "縦" ? "下端" : "始点"}`);
   add(0, 1, `${name} ${shape === "縦" ? "上端" : "終点"}`);
   return slots;
+}
+
+/* 「外す」は金具の選択を残したまま、この端の取付位置を見積から外す。
+   「なし」は従来どおり、端の内側に中間受けを割り付ける。 */
+function setEndOmitted(sec,slot,omit){
+  if(!slot.omitId) return;
+  const ids = (sec.omittedEnds || []).filter(id=>id !== slot.omitId);
+  if(omit) ids.push(slot.omitId);
+  if(ids.length) sec.omittedEnds = ids;
+  else delete sec.omittedEnds;
 }
 
 /* 中間の金具は「商品＋個数」の行を並べて持つ。
@@ -1267,6 +1295,8 @@ function numberEntry(x){
 function validFittings(s){
   const choice = v => v === "" || identifier(v);
   return record(s) && textFields(s,["shape","bracketMode"]) && numberEntry(s.spacerQty) &&
+    (s.omittedEnds == null || (Array.isArray(s.omittedEnds) &&
+      s.omittedEnds.every(id=>typeof id === "string" && /^\d+(?:\.v)?:[01]\/(?:横|縦|L字|T字|階段)$/.test(id)))) &&
     (s.extraEnds == null || (Array.isArray(s.extraEnds) && s.extraEnds.every(choice))) &&
     (s.endChoices == null || (record(s.endChoices) && Object.values(s.endChoices).every(choice))) &&
     (s.brk == null || (record(s.brk) && Object.entries(s.brk).every(([code,qty]) => identifier(code) && numberEntry(qty)))) &&
@@ -1735,12 +1765,20 @@ function outdoorPosts(sec){
 function removeRun(sec, key, index){
   if(key === "outRuns") sec.outRuns = outRunList(sec);
   sec[key].splice(index, 1);
+  const move = id => {
+    const run = Number.parseInt(id,10);
+    return run === index ? null : run > index ? id.replace(/^\d+/,String(run-1)) : id;
+  };
   const choices = {};
   for(const [id, value] of Object.entries(sec.endChoices || {})){
-    const run = Number.parseInt(id,10);
-    if(run !== index) choices[run > index ? id.replace(/^\d+/,String(run-1)) : id] = value;
+    const moved = move(id);
+    if(moved != null) choices[moved] = value;
   }
   sec.endChoices = choices;
+  if(sec.omittedEnds){
+    sec.omittedEnds = sec.omittedEnds.map(id=>
+      key === "runs" && !id.endsWith("/階段") ? id : move(id)).filter(Boolean);
+  }
 }
 
 /* 区間を「手すり1本ぶん」のパートに分解する。
@@ -1754,17 +1792,20 @@ function partsOf(sec, spec){
 
   const push = (index, label, lengthMm, note, run) => {
     // この部材の両端に、どの金物が指定されているか
-    const at = [0,1].map(side => {
-      const slot = slots.find(s => s.part === index && s.side === side);
-      if(!slot) return null;   // 接続側
+    const sides = [0,1].map(side => slots.find(s => s.part === index && s.side === side));
+    const omittedAt = sides.map(s=>!!s?.omitted);
+    const at = sides.map(slot => {
+      if(!slot || slot.omitted) return null;
       const choice = endChoice(sec,slot.key);
       return slot.capOnly && choice !== END_CAP ? null : choice;
     });
     const margins = at.map(v => (v === END_CAP || v === END_NONE) ? settings.endMarginMm : 0);
-    const brackets = lengthMm > 0 ? bracketCount(lengthMm, pitch, margins[0], margins[1], 0) : 0;
+    // 割付後に端の分だけ引く。エンドの代わりに中間受けを増やさない。
+    const omitted = omittedAt.filter(Boolean).length;
+    const brackets = lengthMm > 0 ? bracketCount(lengthMm, pitch, margins[0], margins[1], 0) - omitted : 0;
     const isEnd = v => v !== null && v !== END_CAP && v !== END_NONE;
     const endCodes = at.filter(isEnd).slice(0, brackets);
-    parts.push({ label, lengthMm, note: note||"", margins, brackets, run,
+    parts.push({ label, lengthMm, note: note||"", margins, brackets, run, omittedAt, omitted,
                  ends: endCodes.length, endCodes,
                  caps: at.filter(v => v === END_CAP).length, capsAt: at.map(v => v === END_CAP),
                  endsAt: [isEnd(at[0]), isEnd(at[1])] });
@@ -2305,7 +2346,10 @@ function railDiagram(plan, spec, shape, flex){
     const L = part ? part.lengthMm : 0;
     const margins = part?.margins || [0,0];
     const capped = part?.capsAt || [false, false];
-    if(c < 2 && L > 0 && spec.pitch) over = true;
+    // 外した端の位置は空けておき、残った金具をその端へ移動しない。
+    const removed = part?.omittedAt || [false,false];
+    const positions = c + (part?.omitted || 0);
+    if(positions < 2 && L > 0 && spec.pitch) over = true;
     const endsAt = part ? (part.endsAt || [!capped[0], !capped[1]]) : [false,false];
 
     let t0 = 0.08, t1 = 0.92;
@@ -2314,19 +2358,20 @@ function railDiagram(plan, spec, shape, flex){
       if(b > a){ t0 = a; t1 = b; }
     }
     // 概略図では接続点で横と縦の金具が重ならないよう横側だけ少し離す。計算上の間隔は実寸のまま。
-    if(si === 0 && parts.length === 2 && (shape === "L字" || shape === "T字")){
+    if(si === 0 && !removed[0] && parts.length === 2 && (shape === "L字" || shape === "T字")){
       t0 = Math.max(t0,Math.min(.07,t1/2));
     }
     // 極端な値でも画面を止めない。図の点だけを間引く。
-    const shown = Math.min(100, c);
+    const shown = Math.min(100, positions);
     for(let i=0; i<shown; i++){
+      if((i === 0 && removed[0]) || (i === shown-1 && removed[1])) continue;
       // 点が1つのときは、接続部と重ならないよう自由端寄りに置く
       const single = spec.mode === "bath" && si === 1 ? 0.92 : endsAt[1] ? 0.85 : 0.5;
-      const t = (c === 1) ? single : (t0 + (t1-t0)*i/(shown-1));
+      const t = (positions === 1) ? single : (t0 + (t1-t0)*i/(shown-1));
       const x = s[0] + (s[2]-s[0])*t, y = s[1] + (s[3]-s[1])*t;
       if(posts) marks += `<path class="post" d="M${x.toFixed(1)} ${y.toFixed(1)}v26m-6 0h12"/>`;
-      const atStart = (c === 1) ? endsAt[1] === false : i === 0;
-      const atEnd   = (c === 1) ? endsAt[1] === true  : i === shown-1;
+      const atStart = (positions === 1) ? endsAt[1] === false : i === 0;
+      const atEnd   = (positions === 1) ? endsAt[1] === true  : i === shown-1;
       const isEndBr = spec.mode !== "bath" && part && part.ends > 0 &&
                       ((atStart && endsAt[0]) || (atEnd && endsAt[1]));
       dots += isEndBr
@@ -2343,11 +2388,11 @@ function railDiagram(plan, spec, shape, flex){
       });
     }
     // 間隔のチェックはパートごとに行う
-    if(c >= 2 && L > 0 && !plan.onPost){
+    if(positions >= 2 && L > 0 && !plan.onPost){
       let a = margins[0], b = L - margins[1];
       if(b <= a){ a = L*0.15; b = L*0.85; }
-      const g = (b - a)/(c - 1);
-      gaps.push(Math.round(g));
+      const g = (b - a)/(positions - 1);
+      if(c >= 2) gaps.push(Math.round(g));
       if(spec.pitch && g > spec.pitch) over = true;
     }
   });
@@ -2359,7 +2404,8 @@ function railDiagram(plan, spec, shape, flex){
   const lenText = parts.length > 1
     ? `合計 ${Math.round(plan.totalLength)}mm（${parts.map(p => `${p.label} ${Math.round(p.lengthMm)}`).join("・")}） ／ `
     : (plan.totalLength > 0 ? `全長 ${Math.round(plan.totalLength)}mm ／ ` : "");
-  const caption = n === 0
+  const omitted = parts.reduce((sum,p)=>sum+(p.omitted || 0),0);
+  const caption = n === 0 && !omitted
     ? (plan.onPost ? "柱の本数を入力してください" : `${label}の個数が未入力です`)
     : lenText + `${label} ${n}${spec.mode === "bath" ? "箇所" : "個"}` +
       (gaps.length ? ` ／ 間隔 約${[...new Set(gaps)].join("・")}mm` : "") +
@@ -2373,6 +2419,7 @@ function railDiagram(plan, spec, shape, flex){
       <g class="brk ${over?"over":""}">${dots}</g>
     </svg>
     <div class="note ${over?"warn":""}">${esc(plan.caption || caption)}${
+      omitted ? `<br>端部を${omitted}点外しています。接続部の固定位置をご確認ください。` : ""}${
       over ? `<br>間隔が${spec.pitch}mm以内に収まるよう、金具の数を確認してください。` : ""}</div>`;
 }
 
@@ -2661,7 +2708,7 @@ function changeType(sec, code){
   const prev = specOf(sec.specCode || settings.defaultSpec);
   if(prev.code === code) return;
   sec.fittings = sec.fittings || {};
-  const keys = ["shape","bracketMode","brk","brkList","endChoices","extraEnds","spacer","spacerQty"];
+  const keys = ["shape","bracketMode","brk","brkList","endChoices","omittedEnds","extraEnds","spacer","spacerQty"];
   const old = {};
   for(const k of keys){ old[k] = sec[k]; delete sec[k]; }
   sec.fittings[prev.code] = old;
@@ -2888,6 +2935,7 @@ function renderOutdoor(card,sec,c){
       }else{
         inp.oninput = () => {
           set(key,inp.type==="checkbox" ? inp.checked : inp.value);
+          if(key === "flex") renderEndRows(card,sec,()=>refreshSection(card,sec,c));
           updatePreview(card,sec);
           touch(c);
         };
@@ -3038,7 +3086,6 @@ function renderEdit(){
                    placeholder="空欄ならブラケットと同数">
           </div>
         </div>
-        <label>端部の金物</label>
         <div data-endrows></div>
         <div data-cornerends>
           <label>コーナー数</label>
@@ -3184,6 +3231,7 @@ function renderEdit(){
           toggleMode(card, sec);
           renderBrkRows(card, sec, () => refreshSection(card,sec,c));
         }
+        if(f === "flex") renderEndRows(card,sec,()=>refreshSection(card,sec,c));
         updatePreview(card, sec);
         touch(c);
       };
@@ -3653,63 +3701,95 @@ function renderEndRows(card, sec, onChange){
   const box = card.querySelector("[data-endrows]");
   if(!box) return;
   const spec = specOf(sec.specCode || settings.defaultSpec);
+  if(spec.mode === "bath" || (spec.mode === "outdoor" && sec.freeR)){
+    box.replaceChildren();
+    return;
+  }
   const slots = endSlots(sec, spec).concat(extraEnds(sec));
   const ends = catalogItems().filter(p => isEndProduct(p.code));
-  const slotName = code => {
-    const p = prices.find(x => x.code === code);
-    return p ? `${p.name}${p.model ? `（${p.model}）` : ""}` : code;
-  };
-  const defaultName = slotName((isStair(sec) && spec.stairEndBracket) ? spec.stairEndBracket : spec.endBracket);
-
-  const endLabel = (v,capOnly) => {
-    if(capOnly && v !== END_CAP) return "追加なし";
-    if(v === END_DEFAULT) return "既定（" + defaultName + "）";
+  const defaultCode = isStair(sec) && spec.stairEndBracket ? spec.stairEndBracket : spec.endBracket;
+  const jointTarget = s => s.runIndex == null ? sec : sec.outRuns[s.runIndex];
+  const teeCode = s => jointTarget(s).flex ? spec.teeFlex : spec.tee;
+  const label = (s,v) => {
+    if(s.omitted) return s.tee ? outProductName(teeCode(s)) : "外しています";
+    if(s.capOnly && v !== END_CAP) return "追加なし";
+    if(v === END_DEFAULT) return outProductName(defaultCode);
     if(v === END_CAP) return "カバー（エンドキャップ）";
     if(v === END_NONE) return "なし（何も付けない）";
-    const p = ends.find(x => x.code === v);
-    return p ? p.name : v;
+    return priceOf(v)?.name || v;
   };
   const rows = slots.map(s => {
     const cur = endChoice(sec, s.key);
-    const img = imageOf(cur);
-    return `<div class="endrow">
-      <span class="endlabel">${esc(s.label)}</span>
-      <button type="button" class="pick-btn" data-end="${esc(s.key)}">
-        <span class="pick-img">${img ? `<img src="${esc(img)}" alt="">` : `<span class="pick-noimg">${esc(cur || "既定")}</span>`}</span>
-        <span class="t">${esc(endLabel(cur,s.capOnly))}</span>
+    const code = s.omitted ? (s.tee ? teeCode(s) : "") : (cur || (s.capOnly ? "" : defaultCode));
+    const img = imageOf(code);
+    const action = s.omitted ? "戻す" : "外す";
+    const toggle = s.omitId && (cur !== END_NONE || s.tee || s.omitted);
+    return `<div class="endrow${s.omitted ? " omitted" : ""}">
+      <button type="button" class="pick-btn" data-end="${esc(s.key)}" aria-haspopup="dialog">
+        ${img ? `<span class="pick-img"><img src="${esc(img)}" alt=""></span>` : ""}
+        <span class="t"><span class="endlabel">${esc(s.label)}${s.tee ? " <b>T字接続側</b>" : ""}</span>
+          <span class="${s.tee && s.omitted ? "connection" : ""}">${esc(label(s,cur))}</span></span>
+        ${icon("right")}
       </button>
-      ${s.index != null ? `<button class="x" data-delend="${s.index}" title="削除">✕</button>` : ""}
+      ${toggle ? `<button type="button" class="end-action" data-toggle-end="${esc(s.key)}"
+        aria-label="${esc(s.label)}の端部を${action}">${action}</button>` : ""}
+      ${s.index != null ? `<button type="button" class="x" data-delend="${s.index}" aria-label="${esc(s.label)}を削除">✕</button>` : ""}
     </div>`;
   }).join("");
 
-  const count = slots.filter(s => s.capOnly ? endChoice(sec,s.key) === END_CAP : endChoice(sec,s.key) !== END_NONE).length;
-  box.innerHTML = rows +
-    `<div class="endrow"><span class="endlabel"></span>
-      <button class="btn sub" data-addend style="margin:6px 0 0;padding:9px;font-size:14px">＋ 端部を追加</button></div>` +
-    `<div class="note">端部の金物は${count}点です。手で追加した分は別に計上します。</div>`;
+  const count = slots.filter(s => !s.omitted &&
+    (s.capOnly ? endChoice(sec,s.key) === END_CAP : endChoice(sec,s.key) !== END_NONE)).length;
+  const hint = slots.some(s=>s.tee) ? "T字接続側は「外す」でジョイントだけにできます。金具名を押すと標準・自在を選べます。"
+    : slots.some(s=>s.omitId) ? "「外す」で中間金具を増やさずに端部を減らせます。" : "";
+  box.innerHTML = `<div class="end-head">端部の金物<span data-end-count>${count}点</span></div>` +
+    (hint ? `<div class="note">${hint}</div>` : "") + rows +
+    `<button type="button" class="btn sub" data-addend>${icon("plus")}端部を追加</button>`;
 
+  box.querySelectorAll("[data-toggle-end]").forEach(btn => {
+    btn.onclick = () => {
+      const s = slots.find(s=>s.key === btn.dataset.toggleEnd);
+      setEndOmitted(sec,s,!s.omitted);
+      onChange();
+      box.querySelector(`[data-toggle-end="${s.key}"]`)?.focus({preventScroll:true});
+    };
+  });
   box.querySelectorAll("[data-end]").forEach(btn => {
     btn.onclick = () => {
-      const key = btn.dataset.end;
-      const capOnly = slots.find(s=>s.key === key)?.capOnly;
-      const basics = { title:"納まり", items:[
-        { value:END_DEFAULT, name:capOnly ? "追加なし" : "既定", model:"", price:null },
-        { value:END_CAP,  name:"カバー（エンドキャップ）", model:"", price:null },
-        { value:END_NONE, name:"なし（何も付けない）", model:"", price:null }
+      const key = btn.dataset.end, s = slots.find(s=>s.key === key);
+      const basics = { title:"納まり", list:true, items:[
+        { value:END_DEFAULT, name:s.capOnly ? "追加なし" : "既定", note:s.capOnly ? "" : outProductName(defaultCode) },
+        { value:END_CAP, name:"カバー（エンドキャップ）" }
       ]};
+      if(!s.capOnly) basics.items.push({value:END_NONE,name:"なし（何も付けない）",
+        note:s.index == null ? "自動計算では内側に中間受けを付けます" : ""});
+      const groups = s.capOnly ? [basics] : [basics].concat(pickerGroups(ends));
+      if(s.tee){
+        groups.unshift({title:"T字で接続（この端のエンドを外す）",list:true,
+          items:[spec.tee,spec.teeFlex].map((code,i)=>({
+            value:code,name:i ? "自在T字ジョイント" : "T字ジョイント（標準）",
+            note:priceOf(code)?.model ? outProductName(code) : i ? "斜めに接続" : "水平に接続"
+          }))});
+      }
       openPicker({
-        title:"端部の金物を選ぶ",
-        groups:capOnly ? [{...basics,items:basics.items.slice(0,2)}] : [basics].concat(pickerGroups(ends)),
-        current:endChoice(sec, key),
+        title:"端部の金物を選ぶ", groups,
+        current:s.omitted ? (s.tee ? teeCode(s) : null) : endChoice(sec,key),
         onPick: v => {
-          if(/^e\d+$/.test(key)){
-            sec.extraEnds = sec.extraEnds || [];
-            sec.extraEnds[Number(key.slice(1))] = v;
+          if(s.index != null){
+            sec.extraEnds[s.index] = v;
+          }else if(s.tee && (v === spec.tee || v === spec.teeFlex)){
+            // 形状で計上する1個を切り替え、端部には重ねて足さない。
+            const flex = v === spec.teeFlex;
+            jointTarget(s).flex = flex;
+            const selector = s.runIndex == null ? "[data-f=flex]" : `[data-outrun="${s.runIndex}"] [data-out-f=flex]`;
+            card.querySelector(selector).checked = flex;
+            setEndOmitted(sec,s,true);
           }else{
+            setEndOmitted(sec,s,false);
             sec.endChoices = sec.endChoices || {};
             sec.endChoices[key] = v;
           }
           onChange();
+          box.querySelector(`[data-end="${key}"]`)?.focus({preventScroll:true});
         }
       });
     };
@@ -3857,11 +3937,14 @@ function updateEditSummary(c){
     summary.textContent = type + (flags.length ? "　"+flags[0] : "");
     summary.classList.toggle("incomplete",!!flags.length);
     card.querySelectorAll("[data-place]").forEach(btn => btn.setAttribute("aria-pressed",btn.dataset.place === sec.place));
-    const custom = (sec.extraEnds || []).length || endSlots(sec,spec).some(s=>endChoice(sec,s.key));
+    const slots = endSlots(sec,spec);
+    const excluded = slots.filter(s=>s.omitted).length;
+    const custom = (sec.extraEnds || []).length || slots.some(s=>endChoice(sec,s.key));
+    const endText = excluded ? `端部−${excluded}点` : custom ? "端部変更" : "";
     const method = runs && !runs.some(r=>r.split) ? "" : sec.bracketMode === "manual" ? "手動" : "自動";
     const spacer = sec.spacer && (!runs || runs.some(r=>r.wall || r.split));
     card.querySelector("[data-brk-summary]").textContent =
-      [method,custom ? "端部変更" : "",spacer ? "スペーサー" : ""].filter(Boolean).join("・");
+      [method,endText,spacer ? "スペーサー" : ""].filter(Boolean).join("・");
     card.querySelector("[data-extra-summary]").textContent = Number(sec.extraLabor) > 0 ? yen(sec.extraLabor)+"・社内用" : "社内用";
   });
 }
